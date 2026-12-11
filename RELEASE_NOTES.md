@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.4.0
+
+* **Dice:** Redesigned the Dice tab with flat geometric shapes (d2 coin to d100), instant tap-to-roll, tap-to-remove dice, and Best of two / Worst of two modes showing both roll sets side by side.
+* **Debug:** Added an interactive `dice-demo.html` workbench for previewing dice visual styles and palettes.
+* **Security:** Updated build dependencies to resolve `minimatch` and `glob` vulnerabilities.
+
 ## 0.3.5
 
 * **Debug:** Renamed the hidden `palettes.html` workbench to `debug.html` and rebranded it as Debug.
