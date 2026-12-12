@@ -1,7 +1,9 @@
 name: Release
 
-# Run from the Actions tab on main. Before running, add the notes for the next
-# version to the top of RELEASE_NOTES.md ("## x.y.z") and commit them.
+# Run from the Actions tab on main. Release notes: if RELEASE_NOTES.md already
+# has a "## x.y.z" entry for the new version it's used as is; otherwise Gemini
+# writes one from the commits since the last release (GEMINI_API_KEY secret).
+# The notes show in the run summary, so you can read them before approving.
 #
 # 1. prepare: lint, e2e, bump the version, build docs/, commit "Release x.y.z",
 #    tag vx.y.z and push to main. GitHub Pages deploys the web app from that push.
@@ -72,8 +74,15 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "Releasing $version"
-      - name: Check release notes exist
-        run: node scripts/release-notes.js "${{ steps.version.outputs.version }}"
+      - name: Check release notes can be written
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
+        run: |
+          if ! node scripts/release-notes.js "$VERSION" > /dev/null 2>&1 && [ "$HAS_GEMINI" != "true" ]; then
+            echo "RELEASE_NOTES.md has no \"## $VERSION\" entry and the GEMINI_API_KEY secret isn't set. Commit the notes or add the secret."
+            exit 1
+          fi
       - name: Check the tag is new
         run: |
           if git rev-parse -q --verify "refs/tags/${{ steps.version.outputs.tag }}"; then
@@ -87,6 +96,19 @@ jobs:
           CI: true
       - name: Confirm version
         run: test "$(node -p 'require("./package.json").version')" = "${{ steps.version.outputs.version }}"
+      # Uses the committed entry if there is one, otherwise writes it with Gemini
+      - name: Release notes
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node scripts/generate-release-notes.js "$VERSION"
+          {
+            echo "## Release notes for $VERSION"
+            echo
+            node scripts/release-notes.js "$VERSION"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Commit, tag and push
         env:
           VERSION: ${{ steps.version.outputs.version }}

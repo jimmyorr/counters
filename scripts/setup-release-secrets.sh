@@ -57,6 +57,11 @@ ask_file "Path to the service account .json file" PLAY_JSON
 set_secret PLAY_SERVICE_ACCOUNT_JSON "$(cat "$PLAY_JSON")"
 
 echo
+echo "== Gemini API key for release notes (https://aistudio.google.com/apikey; Enter to skip) =="
+ask_secret "Gemini API key" GEMINI_KEY
+if [ -n "$GEMINI_KEY" ]; then set_secret GEMINI_API_KEY "$GEMINI_KEY"; fi
+
+echo
 echo "== GitHub: production environment with you as the required reviewer =="
 USER_ID=$(gh api user --jq .id)
 gh api -X PUT "repos/$REPO/environments/production" --input - >/dev/null <<JSON
