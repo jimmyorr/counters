@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.4.1
+
+* **Under the hood:** Improved how updates are built and delivered.
+
 ## 0.4.0
 
 * **Dice:** Redesigned the Dice tab with flat geometric shapes (d2 coin to d100), instant tap-to-roll, tap-to-remove dice, and Best of two / Worst of two modes showing both roll sets side by side.
