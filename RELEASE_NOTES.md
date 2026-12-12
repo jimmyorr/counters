@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.4.2
+
+* **Under the hood:** Improved how updates are built and delivered.
+
 ## 0.4.1
 
 * **Under the hood:** Improved how updates are built and delivered.
