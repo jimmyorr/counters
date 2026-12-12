@@ -87,7 +87,7 @@ To bundle the application and output a production release to the `docs` director
 npm run build
 ```
 
-Alternatively, you can run the release pipeline which checks the working tree, lints, and runs the e2e tests, then increments the patch version in `package.json` and builds the production bundle in one step:
+Alternatively, you can run the release pipeline which checks the working tree, lints, and runs the e2e tests, then increments the version in `package.json` (patch by default; pass `minor` or `major`, e.g. `npm run release -- minor`) and builds the production bundle in one step:
 
 ```bash
 npm run release
@@ -98,7 +98,7 @@ The pipeline runs these steps in order:
 1. Checks that the working tree is clean (no uncommitted changes)
 2. Runs ESLint
 3. Runs the Playwright e2e tests (`npm run test:e2e`, without the contrast sweep)
-4. Bumps the patch version in `package.json`
+4. Bumps the version in `package.json` (patch unless you pass `minor` or `major`)
 5. Syncs the version into the app via `scripts/sync-version.js`
 6. Builds the production bundle into `docs/`
 
@@ -107,6 +107,25 @@ To skip the e2e tests (e.g. when tests are known to be failing for unrelated rea
 ```bash
 npm run release -- --skip-tests
 ```
+
+#### Release from GitHub Actions
+
+The Release workflow (`.github/workflows/release.yml`) ships the web app, Android and iOS in one run:
+
+1. Add the notes for the next version to the top of `RELEASE_NOTES.md` under `## x.y.z` and commit them. The workflow stops if they're missing, and reuses them for the GitHub Release, Google Play's "What's new" and TestFlight.
+2. In the Actions tab, run **Release** on `main` and pick the bump (patch, minor or major), the platforms, and whether to submit to the stores.
+3. The workflow lints, runs the e2e tests, bumps the version, builds `docs/`, commits "Release x.y.z", tags `vx.y.z` and pushes to `main`. GitHub Pages deploys the web app from that push.
+4. Android and iOS build from the tag, then upload to the Play internal track and TestFlight. A GitHub Release is created with the notes and the AAB.
+5. With submit on, the run waits for your approval on the `production` environment, then promotes Android to production and submits iOS for App Store review. iOS releases automatically once Apple approves.
+
+Store uploads use fastlane (`fastlane/Fastfile`). One-time setup: run `bash scripts/setup-release-secrets.sh` on your Mac with the GitHub CLI signed in. It sets these repo secrets and creates the `production` environment:
+
+- `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`: an App Store Connect API key (Admin role)
+- `IOS_DIST_CERT_P12_BASE64`, `IOS_DIST_CERT_PASSWORD`: the Apple Distribution certificate, exported from Keychain as a .p12
+- `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`: the Play upload keystore
+- `PLAY_SERVICE_ACCOUNT_JSON`: a Google Cloud service account key with release permissions in Play Console
+
+The CI workflow (`.github/workflows/ci.yml`) runs lint and the e2e tests on every push to `main` and every pull request.
 
 ### 5. Promotional screenshots and video
 

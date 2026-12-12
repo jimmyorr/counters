@@ -1,0 +1,140 @@
+# Store uploads for the Release workflow (.github/workflows/release.yml).
+# Credentials come from environment variables set from repo secrets.
+require "json"
+
+ROOT = File.expand_path("..", __dir__)
+APP_ID = "com.cowneck.counters"
+TEAM_ID = "X5333WXA73"
+LOCALE = ENV.fetch("STORE_LOCALE", "en-US")
+
+def app_version
+  JSON.parse(File.read(File.join(ROOT, "package.json")))["version"]
+end
+
+# Same formula as android/app/build.gradle and scripts/sync-version.js
+def build_code
+  major, minor, patch = app_version.split(".").map(&:to_i)
+  major * 10000 + minor * 100 + patch
+end
+
+def store_notes
+  sh("node", File.join(ROOT, "scripts/release-notes.js"), app_version, "--plain", log: false).strip
+end
+
+platform :android do
+  # Upload the signed AAB to the internal testing track
+  lane :upload_internal do
+    metadata = File.join(ROOT, "build/play-metadata")
+    changelogs = File.join(metadata, LOCALE, "changelogs")
+    FileUtils.mkdir_p(changelogs)
+    File.write(File.join(changelogs, "#{build_code}.txt"), store_notes)
+
+    upload_to_play_store(
+      package_name: APP_ID,
+      json_key_data: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"),
+      track: "internal",
+      release_status: "completed",
+      aab: ENV.fetch("AAB_PATH"),
+      metadata_path: metadata,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  # Promote this version from internal testing to production (Play review applies)
+  lane :promote_production do
+    upload_to_play_store(
+      package_name: APP_ID,
+      json_key_data: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"),
+      track: "internal",
+      track_promote_to: "production",
+      track_promote_release_status: "completed",
+      version_code: build_code,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
+
+platform :ios do
+  before_all do
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_P8"),
+      is_key_content_base64: ENV["ASC_KEY_P8"].to_s.include?("BEGIN") ? false : true
+    )
+  end
+
+  # Archive, sign with the distribution certificate and upload to TestFlight
+  lane :upload_testflight do
+    setup_ci
+    cert_path = File.join(ENV.fetch("RUNNER_TEMP", "/tmp"), "dist.p12")
+    File.binwrite(cert_path, Base64.decode64(ENV.fetch("IOS_DIST_CERT_P12_BASE64")))
+    import_certificate(
+      certificate_path: cert_path,
+      certificate_password: ENV.fetch("IOS_DIST_CERT_PASSWORD"),
+      keychain_name: "fastlane_tmp_keychain",
+      keychain_password: ""
+    )
+
+    # Downloads the App Store profile, creating or repairing it if needed
+    get_provisioning_profile(app_identifier: APP_ID, team_id: TEAM_ID)
+    profile_name = lane_context[SharedValues::SIGH_NAME]
+
+    project = File.join(ROOT, "ios/App/App.xcodeproj")
+    update_code_signing_settings(
+      path: project,
+      use_automatic_signing: false,
+      team_id: TEAM_ID,
+      targets: ["App"],
+      build_configurations: ["Release"],
+      code_sign_identity: "Apple Distribution",
+      profile_name: profile_name
+    )
+
+    build_app(
+      project: project,
+      scheme: "App",
+      configuration: "Release",
+      export_method: "app-store",
+      export_options: { provisioningProfiles: { APP_ID => profile_name } },
+      output_directory: File.join(ROOT, "build/ios"),
+      output_name: "Counters.ipa"
+    )
+
+    upload_to_testflight(
+      changelog: store_notes,
+      distribute_external: false
+    )
+  end
+
+  # Attach the uploaded build to the App Store version and submit it for review.
+  # Releases automatically once Apple approves.
+  lane :submit_review do
+    # Empty metadata folder: only the release notes below are changed
+    metadata = File.join(ROOT, "build/asc-metadata")
+    FileUtils.mkdir_p(metadata)
+    upload_to_app_store(
+      app_identifier: APP_ID,
+      app_version: app_version,
+      build_number: build_code.to_s,
+      release_notes: { LOCALE => store_notes },
+      submit_for_review: true,
+      automatic_release: true,
+      force: true,
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      skip_metadata: false,
+      metadata_path: metadata,
+      run_precheck_before_submit: false,
+      submission_information: { add_id_info_uses_idfa: false }
+    )
+  end
+end

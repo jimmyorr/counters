@@ -3,6 +3,8 @@ const { execSync } = require("child_process");
 // Parse CLI flags
 const args = process.argv.slice(2);
 const skipTests = args.includes("--skip-tests");
+// Version bump: patch (default), minor or major
+const bump = args.find((a) => ["patch", "minor", "major"].includes(a)) || "patch";
 
 function run(cmd) {
   console.log(`\n> ${cmd}`);
@@ -17,7 +19,7 @@ try {
   } else {
     run("npm run test:e2e");
   }
-  run("npm version patch --no-git-tag-version");
+  run(`npm version ${bump} --no-git-tag-version`);
   run("node scripts/sync-version.js");
   run("npm run build");
 } catch (error) {
