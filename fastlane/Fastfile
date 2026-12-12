@@ -43,13 +43,15 @@ platform :android do
     )
   end
 
-  # Promote this version from internal testing to production (Play review applies)
-  lane :promote_production do
+  # Promote this version from internal testing to PLAY_SUBMIT_TRACK: "alpha"
+  # (closed testing, the default) or "production" once the app has production
+  # access. Play review applies either way.
+  lane :promote do
     upload_to_play_store(
       package_name: APP_ID,
       json_key_data: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"),
       track: "internal",
-      track_promote_to: "production",
+      track_promote_to: ENV.fetch("PLAY_SUBMIT_TRACK", "alpha"),
       track_promote_release_status: "completed",
       version_code: build_code,
       skip_upload_apk: true,

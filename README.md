@@ -116,9 +116,9 @@ The Release workflow (`.github/workflows/release.yml`) ships the web app, Androi
 2. In the Actions tab, run **Release** on `main` and pick the bump (patch, minor or major), the platforms, and whether to submit to the stores.
 3. The workflow lints, runs the e2e tests, bumps the version, builds `docs/`, commits "Release x.y.z", tags `vx.y.z` and pushes to `main`. GitHub Pages deploys the web app from that push.
 4. Android and iOS build from the tag, then upload to the Play internal track and TestFlight. A GitHub Release is created with the notes and the AAB.
-5. With submit on, the run waits for your approval on the `production` environment (read the notes in the run summary first), then promotes Android to production and submits iOS for App Store review. iOS releases automatically once Apple approves.
+5. With submit on, it then promotes Android from internal testing to closed testing and submits iOS for App Store review, with no approval step. Once the app has Play production access, set the `PLAY_SUBMIT_TRACK` repo variable to `production` to release there instead. Turn submit off to stop at the testing tracks. iOS releases automatically once Apple approves.
 
-Store uploads use fastlane (`fastlane/Fastfile`). One-time setup: run `bash scripts/setup-release-secrets.sh` on your Mac with the GitHub CLI signed in. It sets these repo secrets and creates the `production` environment:
+Store uploads use fastlane (`fastlane/Fastfile`). One-time setup: run `bash scripts/setup-release-secrets.sh` on your Mac with the GitHub CLI signed in. It sets these repo secrets:
 
 - `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`: an App Store Connect API key (Admin role)
 - `IOS_DIST_CERT_P12_BASE64`, `IOS_DIST_CERT_PASSWORD`: the Apple Distribution certificate, exported from Keychain as a .p12

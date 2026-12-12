@@ -3,16 +3,16 @@ name: Release
 # Run from the Actions tab on main. Release notes: if RELEASE_NOTES.md already
 # has a "## x.y.z" entry for the new version it's used as is; otherwise Gemini
 # writes one from the commits since the last release (GEMINI_API_KEY secret).
-# The notes show in the run summary, so you can read them before approving.
+# The notes show in the run summary.
 #
 # 1. prepare: lint, e2e, bump the version, build docs/, commit "Release x.y.z",
 #    tag vx.y.z and push to main. GitHub Pages deploys the web app from that push.
 # 2. android / ios: build and sign from the tag, upload to the Play internal
 #    track and TestFlight.
 # 3. github-release: GitHub Release for the tag, with the notes and the AAB.
-# 4. submit-android / submit-ios (when "submit" is on): wait for approval on the
-#    "production" environment, then promote to Play production and submit for
-#    App Store review.
+# 4. submit-android / submit-ios (when "submit" is on): promote Android from
+#    internal to closed testing (or production, via the PLAY_SUBMIT_TRACK repo
+#    variable) and submit iOS for App Store review, with no approval step.
 
 on:
   workflow_dispatch:
@@ -31,7 +31,7 @@ on:
         type: boolean
         default: true
       submit:
-        description: Submit to the stores after approval (off stops at TestFlight and Play internal)
+        description: Submit to the stores (off stops at TestFlight and Play internal)
         type: boolean
         default: true
 
@@ -237,7 +237,6 @@ jobs:
     needs: [prepare, android]
     if: inputs.submit
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -250,16 +249,18 @@ jobs:
         with:
           ruby-version: "3.3"
           bundler-cache: true
-      - name: Promote to Play production
+      # Closed testing ("alpha") until the app has production access; then set
+      # the PLAY_SUBMIT_TRACK repo variable to "production"
+      - name: Promote on Google Play
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: bundle exec fastlane android promote_production
+          PLAY_SUBMIT_TRACK: ${{ vars.PLAY_SUBMIT_TRACK || 'alpha' }}
+        run: bundle exec fastlane android promote
 
   submit-ios:
     needs: [prepare, ios]
     if: inputs.submit
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

@@ -2,8 +2,7 @@
 # One-time setup for the Release workflow. Run on your Mac from the repo root:
 #   bash scripts/setup-release-secrets.sh
 # Needs the GitHub CLI (`brew install gh`, then `gh auth login`).
-# Sets the repo secrets the workflow reads and creates the "production"
-# environment that pauses store submission for your approval.
+# Sets the repo secrets the workflow reads.
 # Values go straight from this machine to GitHub; nothing is written to disk.
 set -euo pipefail
 
@@ -60,13 +59,6 @@ echo
 echo "== Gemini API key for release notes (https://aistudio.google.com/apikey; Enter to skip) =="
 ask_secret "Gemini API key" GEMINI_KEY
 if [ -n "$GEMINI_KEY" ]; then set_secret GEMINI_API_KEY "$GEMINI_KEY"; fi
-
-echo
-echo "== GitHub: production environment with you as the required reviewer =="
-USER_ID=$(gh api user --jq .id)
-gh api -X PUT "repos/$REPO/environments/production" --input - >/dev/null <<JSON
-{"reviewers":[{"type":"User","id":$USER_ID}]}
-JSON
 
 echo
 echo "Done. Secrets set on $REPO:"
