@@ -176,7 +176,9 @@ jobs:
   ios:
     needs: prepare
     if: inputs.ios
-    runs-on: macos-latest
+    # Xcode-versioned image: App Store Connect requires the iOS 27 SDK from
+    # April 2027. Bump to the next xcode-NN label when Apple raises the minimum.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
