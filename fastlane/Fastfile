@@ -101,11 +101,14 @@ platform :ios do
       profile_name: profile_name
     )
 
+    ENV["FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT"] ||= "60"
+    ENV["FASTLANE_XCODEBUILD_SETTINGS_RETRIES"] ||= "5"
+
     build_app(
       project: project,
       scheme: "App",
       configuration: "Release",
-      export_method: "app-store",
+      export_method: "app-store-connect",
       export_options: { provisioningProfiles: { APP_ID => profile_name } },
       output_directory: File.join(ROOT, "build/ios"),
       output_name: "Counters.ipa"
