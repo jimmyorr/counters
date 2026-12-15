@@ -7,12 +7,13 @@ name: Release
 #
 # 1. prepare: lint, e2e, bump the version, build docs/, commit "Release x.y.z",
 #    tag vx.y.z and push to main. GitHub Pages deploys the web app from that push.
-# 2. android / ios: build and sign from the tag, upload to the Play internal
-#    track and TestFlight.
-# 3. github-release: GitHub Release for the tag, with the notes and the AAB.
-# 4. submit-android / submit-ios (when "submit" is on): promote Android from
-#    internal to closed testing (or production, via the PLAY_SUBMIT_TRACK repo
-#    variable) and submit iOS for App Store review, with no approval step.
+# 2. android / ios (when selected in "platforms"): build and sign from the tag,
+#    upload to the Play internal track and TestFlight.
+# 3. github-release: GitHub Release for the tag, with the notes (and the AAB if built).
+# 4. submit-android / submit-ios (when "store_delivery" is "Submit for store review"):
+#    promote Android from internal to closed testing (or production, via the
+#    PLAY_SUBMIT_TRACK repo variable) and submit iOS for App Store review, with
+#    no approval step.
 
 on:
   workflow_dispatch:
@@ -22,18 +23,22 @@ on:
         type: choice
         options: [patch, minor, major]
         default: patch
-      android:
-        description: Build and upload Android
-        type: boolean
-        default: true
-      ios:
-        description: Build and upload iOS
-        type: boolean
-        default: true
-      submit:
-        description: Submit to the stores (off stops at TestFlight and Play internal)
-        type: boolean
-        default: true
+      platforms:
+        description: Platforms to release
+        type: choice
+        options:
+          - Web + iOS + Android
+          - Web only
+          - Web + iOS
+          - Web + Android
+        default: Web + iOS + Android
+      store_delivery:
+        description: Store delivery (ignored for Web only)
+        type: choice
+        options:
+          - Submit for store review
+          - Testing tracks only (TestFlight & Play internal)
+        default: Submit for store review
 
 permissions:
   contents: read
@@ -129,7 +134,7 @@ jobs:
 
   android:
     needs: prepare
-    if: inputs.android
+    if: inputs.platforms == 'Web + iOS + Android' || inputs.platforms == 'Web + Android'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -175,7 +180,7 @@ jobs:
 
   ios:
     needs: prepare
-    if: inputs.ios
+    if: inputs.platforms == 'Web + iOS + Android' || inputs.platforms == 'Web + iOS'
     # Xcode-versioned image: App Store Connect requires the iOS 27 SDK from
     # April 2027. Bump to the next xcode-NN label when Apple raises the minimum.
     runs-on: xcode-27
@@ -239,7 +244,7 @@ jobs:
 
   submit-android:
     needs: [prepare, android]
-    if: inputs.submit
+    if: inputs.store_delivery == 'Submit for store review'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -263,7 +268,7 @@ jobs:
 
   submit-ios:
     needs: [prepare, ios]
-    if: inputs.submit
+    if: inputs.store_delivery == 'Submit for store review'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

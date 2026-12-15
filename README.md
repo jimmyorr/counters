@@ -113,10 +113,10 @@ npm run release -- --skip-tests
 The Release workflow (`.github/workflows/release.yml`) ships the web app, Android and iOS in one run:
 
 1. Release notes: if `RELEASE_NOTES.md` has no `## x.y.z` entry for the new version, Gemini writes one from the commits since the last release (needs the `GEMINI_API_KEY` secret; the `GEMINI_MODEL` repo variable picks the model). To write them yourself, commit the entry before running. The notes show in the run summary and are reused for the GitHub Release, Google Play's "What's new" and TestFlight.
-2. In the Actions tab, run **Release** on `main` and pick the bump (patch, minor or major), the platforms, and whether to submit to the stores.
+2. In the Actions tab, run **Release** on `main` and pick the version bump (`patch`, `minor`, or `major`), the platforms (`Web + iOS + Android`, `Web only`, `Web + iOS`, or `Web + Android`), and store delivery (`Submit for store review` or `Testing tracks only`).
 3. The workflow lints, runs the e2e tests, bumps the version, builds `docs/`, commits "Release x.y.z", tags `vx.y.z` and pushes to `main`. GitHub Pages deploys the web app from that push.
-4. Android and iOS build from the tag, then upload to the Play internal track and TestFlight. A GitHub Release is created with the notes and the AAB.
-5. With submit on, it then promotes Android from internal testing to closed testing and submits iOS for App Store review, with no approval step. Once the app has Play production access, set the `PLAY_SUBMIT_TRACK` repo variable to `production` to release there instead. Turn submit off to stop at the testing tracks. iOS releases automatically once Apple approves.
+4. When Android and/or iOS are included, they build from the tag and upload to the Play internal track and TestFlight. A GitHub Release is created with the notes (and the AAB when Android is built).
+5. With **Submit for store review** selected, it then promotes Android from internal testing to closed testing and submits iOS for App Store review, with no approval step. Once the app has Play production access, set the `PLAY_SUBMIT_TRACK` repo variable to `production` to release there instead. Pick **Testing tracks only** to stop at TestFlight and Play internal testing. iOS releases automatically once Apple approves.
 
 Store uploads use fastlane (`fastlane/Fastfile`). One-time setup: run `bash scripts/setup-release-secrets.sh` on your Mac with the GitHub CLI signed in. It sets these repo secrets:
 
