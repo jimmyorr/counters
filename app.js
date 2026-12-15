@@ -317,6 +317,7 @@ import {
       diceMode: "exact",
     },
     history: [],
+    historicCounters: [],
     currentTab: "counters",
 
     // Active actions/focus states
@@ -517,6 +518,9 @@ import {
       ).value;
       const savedHistory = (await Preferences.get({ key: "counters-history" }))
         .value;
+      const savedHistoricCounters = (
+        await Preferences.get({ key: "counters-name-history" })
+      ).value;
 
       if (savedCounters) {
         state.counters = JSON.parse(savedCounters).map((counter) => ({
@@ -560,9 +564,52 @@ import {
       } else {
         state.history = [];
       }
+
+      if (savedHistoricCounters !== null && savedHistoricCounters !== undefined) {
+        state.historicCounters = normalizeHistoricCounters(
+          JSON.parse(savedHistoricCounters),
+        );
+      } else {
+        // Seed once for existing users upgrading with custom counters already on the board
+        const baseTime = Date.now();
+        const seeded = state.counters
+          .filter((c) => !c.autoNamed && c.label && c.label.trim())
+          .map((c, idx) => ({
+            name: c.label.trim(),
+            lastUsed: baseTime - idx,
+          }));
+        state.historicCounters = normalizeHistoricCounters(seeded);
+        if (state.historicCounters.length > 0) {
+          saveHistoricCounters();
+        }
+      }
     } catch (e) {
       log.error("Failed to load local storage state", e);
     }
+  };
+
+  const MAX_HISTORIC_COUNTERS = 20;
+
+  const normalizeHistoricCounters = (entries) => {
+    if (!Array.isArray(entries)) return [];
+    const sorted = entries
+      .filter((e) => e && typeof e.name === "string" && e.name.trim())
+      .map((e) => ({
+        name: e.name.trim(),
+        lastUsed: Number.isFinite(e.lastUsed) ? e.lastUsed : 0,
+      }))
+      .sort((a, b) => b.lastUsed - a.lastUsed);
+
+    const seen = new Set();
+    const deduped = [];
+    for (const entry of sorted) {
+      const key = entry.name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      deduped.push(entry);
+      if (deduped.length >= MAX_HISTORIC_COUNTERS) break;
+    }
+    return deduped;
   };
 
   const saveCounters = () => {
@@ -600,6 +647,57 @@ import {
       key: "counters-history",
       value: JSON.stringify(state.history),
     });
+  };
+
+  const saveHistoricCounters = () => {
+    if (isLabMode) return;
+    Preferences.set({
+      key: "counters-name-history",
+      value: JSON.stringify(state.historicCounters),
+    });
+  };
+
+  const updateHistoricCountersTriggers = () => {
+    const isEmpty = state.historicCounters.length === 0;
+    $("#btn-empty-add-historic")?.classList.toggle("hidden", isEmpty);
+    $("#menu-btn-add-historic")?.classList.toggle("hidden", isEmpty);
+  };
+
+  const upsertHistoricCounterName = (name, timestamp = Date.now()) => {
+    const trimmed = String(name ?? "").trim();
+    if (!trimmed) return;
+    const lower = trimmed.toLowerCase();
+    const filtered = state.historicCounters.filter(
+      (entry) => entry.name.toLowerCase() !== lower,
+    );
+    state.historicCounters = normalizeHistoricCounters([
+      { name: trimmed, lastUsed: timestamp },
+      ...filtered,
+    ]);
+    saveHistoricCounters();
+    updateHistoricCountersTriggers();
+  };
+
+  const renameHistoricCounterName = (oldName, newName) => {
+    const oldTrimmed = String(oldName ?? "").trim();
+    const newTrimmed = String(newName ?? "").trim();
+    if (oldTrimmed) {
+      const oldLower = oldTrimmed.toLowerCase();
+      const stillActive = state.counters.some(
+        (c) => c.label.trim().toLowerCase() === oldLower,
+      );
+      if (!stillActive) {
+        state.historicCounters = state.historicCounters.filter(
+          (entry) => entry.name.toLowerCase() !== oldLower,
+        );
+      }
+    }
+    if (newTrimmed) {
+      upsertHistoricCounterName(newTrimmed);
+    } else {
+      saveHistoricCounters();
+      updateHistoricCountersTriggers();
+    }
   };
 
   // Helper: Unique identifier that never collides in synchronous loops or frozen clocks
@@ -2665,6 +2763,11 @@ import {
       );
     });
 
+    $("#menu-btn-add-historic")?.addEventListener("click", () => {
+      dialog.close();
+      openHistoricCountersDialog();
+    });
+
     $("#menu-btn-shuffle-counters")?.addEventListener("click", () => {
       dialog.close();
       if (state.counters.length === 0) return;
@@ -2823,6 +2926,10 @@ import {
             emptyKeyframes,
             emptyAnimOpts,
           );
+          const historicBtn = $("#btn-empty-add-historic");
+          if (historicBtn && !historicBtn.classList.contains("hidden")) {
+            historicBtn.animate(emptyKeyframes, emptyAnimOpts);
+          }
         }
 
         showToast("All counters deleted", {
@@ -3066,6 +3173,8 @@ import {
       const valueBefore = counter?.value;
       if (counter) {
         const oldValue = counter.value;
+        const oldLabel = counter.label;
+        const wasAutoNamed = Boolean(counter.autoNamed);
         if (label !== counter.label) delete counter.autoNamed;
         counter.label = label;
         counter.value = value;
@@ -3073,6 +3182,13 @@ import {
         counter.increment = increment;
         counter.resetValue = resetValue;
         saveCounters();
+        if (label !== oldLabel) {
+          if (wasAutoNamed) {
+            upsertHistoricCounterName(label);
+          } else {
+            renameHistoricCounterName(oldLabel, label);
+          }
+        }
 
         if (isReset) {
           addHistoryLog(counter, "Reset value", oldValue, value);
@@ -3242,9 +3358,7 @@ import {
     });
   };
 
-  // Streamlined: Add new counter directly without dialog
-  const addNewCounterStreamlined = () => {
-    // Pick an unused color swatch
+  const pickNextCounterColor = () => {
     const usedColors = state.counters.map((c) => c.color);
     const swatches = getSwatches();
     const unusedSwatches = swatches.filter(
@@ -3254,7 +3368,12 @@ import {
       unusedSwatches.length > 0
         ? unusedSwatches[Math.floor(Math.random() * unusedSwatches.length)]
         : swatches[Math.floor(Math.random() * swatches.length)];
-    const colorId = selectedSwatch.id;
+    return selectedSwatch.id;
+  };
+
+  // Streamlined: Add new counter directly without dialog
+  const addNewCounterStreamlined = () => {
+    const colorId = pickNextCounterColor();
 
     // Pick an unused placeholder label if possible
     const labelChoices = COUNTER_PLACEHOLDER_LABELS;
@@ -3286,6 +3405,153 @@ import {
     triggerAutoSortWithDebounce();
     playSuccessSound();
     playHaptic(ImpactStyle.Light);
+  };
+
+  const addHistoricCounters = (names) => {
+    const cleanNames = names
+      .map((name) => String(name ?? "").trim())
+      .filter(Boolean);
+    if (cleanNames.length === 0) return;
+
+    const baseTime = Date.now();
+    const added = [];
+    cleanNames.forEach((label, index) => {
+      const newCounter = {
+        id: createId(),
+        label,
+        value: 0,
+        color: pickNextCounterColor(),
+        increment: 1,
+        resetValue: 0,
+        isNew: true,
+      };
+      state.counters.push(newCounter);
+      addHistoryLog(newCounter, "Added counter", 0, 0);
+      added.push(newCounter);
+
+      const lower = label.toLowerCase();
+      state.historicCounters = state.historicCounters.filter(
+        (entry) => entry.name.toLowerCase() !== lower,
+      );
+      state.historicCounters.push({ name: label, lastUsed: baseTime - index });
+    });
+
+    state.historicCounters = normalizeHistoricCounters(state.historicCounters);
+    saveCounters();
+    saveHistoricCounters();
+    updateHistoricCountersTriggers();
+
+    if (state.currentTab !== "counters") {
+      switchTab("counters");
+    }
+
+    renderCountersList();
+    triggerAutoSortWithDebounce();
+    playSuccessSound();
+    playHaptic(ImpactStyle.Light);
+    showToast(
+      added.length === 1
+        ? `Counter "${added[0].label}" added`
+        : `Added ${added.length} counters`,
+    );
+  };
+
+  const selectedHistoricNames = new Set();
+
+  const updateHistoricAddButton = () => {
+    const addBtn = $("#historic-btn-add");
+    if (!addBtn) return;
+    const count = selectedHistoricNames.size;
+    addBtn.disabled = count === 0;
+    addBtn.textContent = count > 0 ? `Add (${count})` : "Add";
+  };
+
+  const renderHistoricCountersList = () => {
+    const listEl = $("#historic-counters-list");
+    if (!listEl) return;
+
+    const activeNames = new Set(
+      state.counters.map((c) => c.label.trim().toLowerCase()).filter(Boolean),
+    );
+
+    // Drop any previously selected name that became active or was removed
+    const validNames = new Set(
+      state.historicCounters
+        .filter((entry) => !activeNames.has(entry.name.toLowerCase()))
+        .map((entry) => entry.name),
+    );
+    for (const name of [...selectedHistoricNames]) {
+      if (!validNames.has(name)) selectedHistoricNames.delete(name);
+    }
+
+    listEl.innerHTML = state.historicCounters
+      .map((entry) => {
+        const isActive = activeNames.has(entry.name.toLowerCase());
+        const isSelected = !isActive && selectedHistoricNames.has(entry.name);
+        const safeName = escapeHtml(entry.name);
+        return `
+          <button
+            type="button"
+            class="historic-counter-row"
+            data-historic-name="${safeName}"
+            aria-pressed="${isSelected ? "true" : "false"}"
+            ${isActive ? 'disabled aria-disabled="true"' : ""}
+          >
+            <span class="historic-counter-check" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+              </svg>
+            </span>
+            <span class="historic-counter-name">${safeName}</span>
+            ${isActive ? '<span class="historic-counter-badge">Active</span>' : ""}
+          </button>
+        `;
+      })
+      .join("");
+
+    updateHistoricAddButton();
+  };
+
+  const openHistoricCountersDialog = () => {
+    const dialog = $("#historic-counters-dialog");
+    if (!dialog || state.historicCounters.length === 0) return;
+    selectedHistoricNames.clear();
+    renderHistoricCountersList();
+    openDialog(dialog);
+  };
+
+  const setupHistoricCountersDialog = () => {
+    const dialog = $("#historic-counters-dialog");
+    const listEl = $("#historic-counters-list");
+    const addBtn = $("#historic-btn-add");
+    if (!dialog || !listEl || !addBtn) return;
+
+    listEl.addEventListener("click", (e) => {
+      const row = e.target.closest(".historic-counter-row");
+      if (!row || row.disabled) return;
+      const name = row.getAttribute("data-historic-name");
+      if (!name) return;
+
+      if (selectedHistoricNames.has(name)) {
+        selectedHistoricNames.delete(name);
+        row.setAttribute("aria-pressed", "false");
+      } else {
+        selectedHistoricNames.add(name);
+        row.setAttribute("aria-pressed", "true");
+      }
+      updateHistoricAddButton();
+      playHaptic(ImpactStyle.Light);
+    });
+
+    addBtn.addEventListener("click", () => {
+      const orderedNames = state.historicCounters
+        .filter((entry) => selectedHistoricNames.has(entry.name))
+        .map((entry) => entry.name);
+      if (orderedNames.length === 0) return;
+      selectedHistoricNames.clear();
+      dialog.close();
+      addHistoricCounters(orderedNames);
+    });
   };
 
   // Open Edit Dialog wrapper for editing counter details
@@ -3885,6 +4151,13 @@ import {
             );
           }
         }
+      });
+    }
+
+    const emptyAddHistoric = $("#btn-empty-add-historic");
+    if (emptyAddHistoric) {
+      emptyAddHistoric.addEventListener("click", () => {
+        openHistoricCountersDialog();
       });
     }
 
@@ -5863,12 +6136,14 @@ import {
     setupEditCounterDialog();
     setupEditValueDialog();
     setupHistoryDialog();
+    setupHistoricCountersDialog();
     setupConfirmDialog();
     setupToast();
 
     // Dynamic lists compile
     populateCalculatorQuickAdds();
     renderCountersList();
+    updateHistoricCountersTriggers();
 
     // Events bind
     bindDOMEvents();
@@ -5902,7 +6177,10 @@ import {
     // overwrites theirs on the next save. (Never fires on native or in lab mode.)
     if (!isLabMode) {
       window.addEventListener("storage", async (e) => {
-        if (e.key !== null && !/counters-(list|settings|history)$/.test(e.key)) {
+        if (
+          e.key !== null &&
+          !/counters-(list|settings|history|name-history)$/.test(e.key)
+        ) {
           return;
         }
         await loadStateFromStorage();
@@ -5913,6 +6191,15 @@ import {
         populateCalculatorQuickAdds();
         renderCountersList();
         renderHistory();
+        updateHistoricCountersTriggers();
+        const historicDialog = $("#historic-counters-dialog");
+        if (historicDialog?.open) {
+          if (state.historicCounters.length === 0) {
+            historicDialog.close();
+          } else {
+            renderHistoricCountersList();
+          }
+        }
       });
     }
 

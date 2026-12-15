@@ -988,6 +988,33 @@ html[data-layout="grid"] .card-direct-zone-plus {
   outline-offset: 4px;
 }
 
+.empty-state-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.empty-state-historic-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 180px;
+  padding: 12px 18px;
+  font-size: 14px;
+  border-radius: 14px;
+}
+
+.empty-state-historic-btn.hidden {
+  display: none;
+}
+
+.empty-state-historic-btn svg {
+  color: var(--accent-graphic);
+  flex-shrink: 0;
+}
+
 /* Buttons */
 .primary-btn {
   background-color: var(--accent-color);
@@ -1007,14 +1034,19 @@ html[data-layout="grid"] .card-direct-zone-plus {
 }
 
 @media (hover: hover) {
-  .primary-btn:hover {
+  .primary-btn:hover:not(:disabled) {
     opacity: 0.92;
     box-shadow: 0 4px 12px var(--accent-light);
   }
 }
 
-.primary-btn:active {
+.primary-btn:active:not(:disabled) {
   transform: scale(0.96);
+}
+
+.primary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .primary-btn.full-width {
@@ -3374,6 +3406,10 @@ dialog[open].options-menu-dialog.closing {
   font-weight: 600;
 }
 
+.select-row-btn.hidden {
+  display: none;
+}
+
 .select-row-btn.danger-row-btn {
   color: var(--text-danger);
   border-color: color-mix(in srgb, var(--text-danger) 30%, transparent);
@@ -3491,6 +3527,123 @@ dialog[open].options-menu-dialog.closing {
 .history-empty p {
   font-size: 13px;
   font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   13b. Historic Counters Dialog
+   -------------------------------------------------------------------------- */
+.historic-sheet-dialog {
+  --sheet-text: var(--accent-on-fill, #000000);
+}
+
+.historic-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.bottom-sheet-footer {
+  flex-shrink: 0;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+.historic-counters-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.historic-counter-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--trans-fast), border-color var(--trans-fast), transform var(--trans-fast);
+}
+
+@media (hover: hover) {
+  .historic-counter-row:hover:not(:disabled) {
+    border-color: var(--accent-graphic);
+  }
+}
+
+.historic-counter-row:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.historic-counter-row:focus-visible {
+  outline: 2px solid var(--accent-graphic);
+  outline-offset: 2px;
+}
+
+.historic-counter-row[aria-pressed="true"] {
+  background-color: var(--accent-light);
+  border-color: var(--accent-graphic);
+}
+
+.historic-counter-row:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.historic-counter-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-strong);
+  background-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent-on-fill, #000000);
+  transition: background-color var(--trans-fast), border-color var(--trans-fast);
+}
+
+.historic-counter-row[aria-pressed="true"] .historic-counter-check {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.historic-counter-check svg {
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity var(--trans-fast), transform var(--trans-fast);
+}
+
+.historic-counter-row[aria-pressed="true"] .historic-counter-check svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.historic-counter-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.historic-counter-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  padding: 2px 8px;
+  flex-shrink: 0;
 }
 
 /* --------------------------------------------------------------------------
