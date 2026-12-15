@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="squircle">
+      <path d="M 512,0 C 143.36,0 0,143.36 0,512 C 0,880.64 143.36,1024 512,1024 C 880.64,1024 1024,880.64 1024,512 C 1024,143.36 880.64,0 512,0 Z" />
+    </clipPath>
+    <linearGradient id="bg" x1="85%" y1="0%" x2="15%" y2="100%">
+      <stop offset="0%" stop-color="#58d0ff" />
+      <stop offset="48%" stop-color="#0d80f5" />
+      <stop offset="100%" stop-color="#0038cf" />
+    </linearGradient>
+    <radialGradient id="sun" cx="78%" cy="18%" r="64%">
+      <stop offset="0%" stop-color="#9ee8ff" stop-opacity="0.42" />
+      <stop offset="55%" stop-color="#4bc3fa" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0038cf" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="plus" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#e5f1fd" />
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="155%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#002185" flood-opacity="0.4" />
+    </filter>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="url(#bg)" />
+    <rect width="1024" height="1024" fill="url(#sun)" />
+    <g filter="url(#shadow)">
+      <path
+        d="M 434,242 A 78,78 0 0 1 590,242 L 590,410 A 24,24 0 0 0 614,434 L 782,434 A 78,78 0 0 1 782,590 L 614,590 A 24,24 0 0 0 590,614 L 590,782 A 78,78 0 0 1 434,782 L 434,614 A 24,24 0 0 0 410,590 L 242,590 A 78,78 0 0 1 242,434 L 410,434 A 24,24 0 0 0 434,410 Z"
+        fill="url(#plus)"
+      />
+      <path
+        d="M 434,242 A 78,78 0 0 1 590,242 L 590,410 A 24,24 0 0 0 614,434 L 782,434 A 78,78 0 0 1 782,590 L 614,590 A 24,24 0 0 0 590,614 L 590,782 A 78,78 0 0 1 434,782 L 434,614 A 24,24 0 0 0 410,590 L 242,590 A 78,78 0 0 1 242,434 L 410,434 A 24,24 0 0 0 434,410 Z"
+        fill="none"
+        stroke="#ffffff"
+        stroke-opacity="0.85"
+        stroke-width="5"
+      />
+    </g>
+  </g>
+</svg>
