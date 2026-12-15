@@ -15,7 +15,7 @@ export const counter = (id, label, value = 0, extra = {}) => ({
 
 // Seed saved state before the app boots. Only seeds once per test so that
 // reloads see what the app saved rather than the original seed.
-export const seed = (page, { counters, settings, history } = {}) =>
+export const seed = (page, { counters, settings, history, nameHistory } = {}) =>
   page.addInitScript(
     ([prefix, data]) => {
       if (sessionStorage.getItem('e2e-seeded')) return;
@@ -26,7 +26,7 @@ export const seed = (page, { counters, settings, history } = {}) =>
         }
       }
     },
-    [PREFIX, { list: counters, settings, history }],
+    [PREFIX, { list: counters, settings, history, 'name-history': nameHistory }],
   );
 
 export const stored = async (page, key) =>
