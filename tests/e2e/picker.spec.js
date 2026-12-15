@@ -714,3 +714,67 @@ test('Picker uses major chords in light mode and minor chords in dark mode', asy
   expect(darkNotes[0]).toBeLessThan(lightNotes[0]);
 });
 
+test.describe('Picker seasonal shape sets', () => {
+  const HOLIDAY_SHAPE_NAMES = [
+    'snowflake',
+    'evergreen',
+    'ornament',
+    'bell',
+    'mitten',
+    'candle',
+    'gingerbread',
+    'star-of-david',
+    'dreidel',
+  ];
+
+  test('uses standard shapes on Dec 14 and all 9 holiday shapes on Dec 15 in any year', async ({ page }) => {
+    // Dec 14 -> standard
+    await page.clock.install({ time: new Date('2028-12-14T23:59:00') });
+    await page.goto('/');
+    await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'standard');
+
+    // Dec 15 -> holiday (recurring annually without per-year config)
+    await page.clock.setFixedTime(new Date('2029-12-15T00:00:00'));
+    await page.reload();
+    await page.locator('[data-tab-btn="picker"]').click();
+    await expect(page.locator('#picker-stage')).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'holiday');
+
+    for (let i = 1; i <= 9; i++) {
+      await dispatchPointer(page, 'pointerdown', i, 50 + (i % 3) * 80, 90 + Math.floor((i - 1) / 3) * 80);
+    }
+    const assigned = await circles(page).evaluateAll((els) => els.map((el) => el.dataset.shape));
+    expect(assigned.sort()).toEqual([...HOLIDAY_SHAPE_NAMES].sort());
+  });
+
+  test('locks the shape set on page load so sessions crossing midnight stay consistent', async ({ page }) => {
+    const preMidnight = new Date('2026-12-31T23:59:00');
+    await page.clock.install({ time: preMidnight });
+    await page.goto('/');
+    await page.locator('[data-tab-btn="picker"]').click();
+    await expect(page.locator('#picker-stage')).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'holiday');
+
+    // Start and finish a session at 23:59
+    await dispatchPointer(page, 'pointerdown', 1, 100, 150);
+    const shapeBefore = await circles(page).first().getAttribute('data-shape');
+    expect(HOLIDAY_SHAPE_NAMES).toContain(shapeBefore);
+    await dispatchPointer(page, 'pointerup', 1, 100, 150);
+    await expect(circles(page)).toHaveCount(0);
+
+    // Advance past midnight into Jan 1 00:01 without reloading -> must still use holiday set
+    await page.clock.fastForward(120_000);
+    await dispatchPointer(page, 'pointerdown', 2, 140, 180);
+    const shapeAfter = await circles(page).first().getAttribute('data-shape');
+    expect(HOLIDAY_SHAPE_NAMES).toContain(shapeAfter);
+    await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'holiday');
+
+    // Fresh page load on Jan 1 -> switches back to standard shapes
+    await page.reload();
+    await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'standard');
+
+    // Explicit ?shapeSet=holiday query param overrides date window for off-season previews
+    await page.goto('/?shapeSet=holiday');
+    await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'holiday');
+  });
+});

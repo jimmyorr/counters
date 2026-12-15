@@ -2258,6 +2258,15 @@ input:checked + .slider-round:before {
     stroke-width var(--trans-fast);
 }
 
+.picker-shape-detail {
+  fill: none;
+  stroke: var(--circle-color);
+  stroke-width: 5.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: stroke var(--trans-fast);
+}
+
 .picker-circle.is-winner {
   filter: drop-shadow(0 6px 22px color-mix(in srgb, var(--winner-ink, #ffffff) 45%, transparent));
 }
@@ -2272,6 +2281,10 @@ input:checked + .slider-round:before {
   stroke-width: 7.5;
 }
 
+.picker-circle.is-winner .picker-shape-detail {
+  stroke: var(--winner-ink, #ffffff);
+}
+
 .picker-circle.is-team-revealed {
   filter: drop-shadow(0 6px 20px color-mix(in srgb, var(--circle-color) 65%, transparent));
 }
@@ -2284,6 +2297,10 @@ input:checked + .slider-round:before {
   fill: color-mix(in srgb, var(--circle-color) 42%, transparent);
   stroke: var(--circle-color);
   stroke-width: 7.5;
+}
+
+.picker-circle.is-team-revealed .picker-shape-detail {
+  stroke: var(--circle-color);
 }
 
 .picker-particles {
@@ -2325,8 +2342,14 @@ input:checked + .slider-round:before {
 
 .picker-particle path,
 .picker-particle polygon,
-.picker-particle rect {
+.picker-particle rect,
+.picker-particle circle {
   fill: var(--particle-color);
+}
+
+.picker-particle .picker-shape-detail {
+  fill: none;
+  stroke: var(--particle-color);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2335,7 +2358,8 @@ input:checked + .slider-round:before {
   .picker-winner-bg,
   .picker-circle,
   .picker-shape,
-  .picker-shape-path {
+  .picker-shape-path,
+  .picker-shape-detail {
     transition: none;
   }
 
