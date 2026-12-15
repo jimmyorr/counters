@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.4.4
+
+* **Under the hood:** Improved how updates are built and delivered.
+
 ## 0.4.3
 
 * **Counters:** Replaced the tab icon with a diagonal plus/minus badge.
