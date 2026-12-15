@@ -2804,17 +2804,24 @@ import {
         renderHistory();
 
         if (lastLeavesMs) {
+          const emptyDelay = Math.max(0, lastLeavesMs - 300);
+          const emptyAnimOpts = {
+            duration: 450,
+            delay: emptyDelay,
+            easing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+            fill: "backwards",
+          };
+          const emptyKeyframes = [
+            { opacity: 0, transform: "translateY(24px) scale(0.96)" },
+            { opacity: 1, transform: "none" },
+          ];
+          $("#empty-state-view .empty-state-intro")?.animate(
+            emptyKeyframes,
+            emptyAnimOpts,
+          );
           $("#btn-empty-placeholder-icon")?.animate(
-            [
-              { opacity: 0, transform: "translateY(24px) scale(0.96)" },
-              { opacity: 1, transform: "none" },
-            ],
-            {
-              duration: 450,
-              delay: Math.max(0, lastLeavesMs - 300),
-              easing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
-              fill: "backwards",
-            },
+            emptyKeyframes,
+            emptyAnimOpts,
           );
         }
 
@@ -3863,7 +3870,21 @@ import {
     const emptyPlaceholder = $("#btn-empty-placeholder-icon");
     if (emptyPlaceholder) {
       emptyPlaceholder.addEventListener("click", () => {
+        const wasEmpty = state.counters.length === 0;
         addNewCounterStreamlined();
+        if (wasEmpty && !prefersReducedMotion()) {
+          const headerAddBtn = $("#btn-add-counter");
+          if (headerAddBtn) {
+            headerAddBtn.classList.remove("handoff-pulse");
+            void headerAddBtn.offsetWidth;
+            headerAddBtn.classList.add("handoff-pulse");
+            headerAddBtn.addEventListener(
+              "animationend",
+              () => headerAddBtn.classList.remove("handoff-pulse"),
+              { once: true },
+            );
+          }
+        }
       });
     }
 

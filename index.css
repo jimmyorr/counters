@@ -469,6 +469,39 @@ body > .app-nav {
   }
 }
 
+.header-btn-accent {
+  background-color: var(--accent-light);
+  color: var(--accent-ink);
+  border: 1px solid color-mix(in srgb, var(--accent-graphic) 30%, transparent);
+}
+
+@media (hover: hover) {
+  .header-btn-accent:hover {
+    background-color: color-mix(in srgb, var(--accent-graphic) 22%, transparent);
+    color: var(--accent-ink);
+    border-color: color-mix(in srgb, var(--accent-graphic) 48%, transparent);
+  }
+}
+
+.header-btn-accent.handoff-pulse {
+  animation: headerAddPulse 0.65s var(--ease-spring) 0.14s both;
+}
+
+@keyframes headerAddPulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-graphic) 48%, transparent);
+  }
+  45% {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent-graphic) 0%, transparent);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-graphic) 0%, transparent);
+  }
+}
+
 .counters-only-control {
   opacity: var(--counters-visibility, 1);
   transform: scale(calc(0.94 + 0.06 * var(--counters-visibility, 1)));
@@ -494,6 +527,10 @@ body > .app-nav {
 @media (prefers-reduced-motion: reduce) {
   .counters-only-control {
     transition: none;
+  }
+
+  .header-btn-accent.handoff-pulse {
+    animation: none;
   }
 }
 
@@ -851,7 +888,8 @@ html[data-layout="grid"] .card-direct-zone-plus {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 60px 24px;
+  gap: 20px;
+  padding: 48px 24px;
   color: var(--text-secondary);
   height: 100%;
   box-sizing: border-box;
@@ -861,64 +899,93 @@ html[data-layout="grid"] .card-direct-zone-plus {
   display: none;
 }
 
-.empty-state-card {
+.empty-state-intro {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
+  max-width: 260px;
+}
+
+.empty-state-graphic {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 152px;
+  margin-bottom: 10px;
+  pointer-events: none;
+}
+
+.empty-ghost-card {
+  height: 32px;
+  border-radius: 10px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   background-color: var(--bg-secondary);
-  border: 1.5px solid var(--border-strong);
-  border-radius: 20px;
-  width: 180px;
-  height: 180px;
-  gap: 16px;
-  cursor: pointer;
+  border: 1px solid var(--border-light);
+  opacity: 0.55;
+}
+
+.empty-ghost-card-lead {
+  border-color: var(--border-strong);
   box-shadow: var(--card-shadow);
-  transition: transform var(--trans-fast) var(--ease-spring), border-color var(--trans-fast), box-shadow var(--trans-fast);
-  outline: none;
+  opacity: 0.9;
 }
 
-@media (hover: hover) {
-  .empty-state-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--accent-graphic);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
-  }
+.empty-ghost-sign {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-tertiary);
 }
 
-.empty-state-card:active {
-  transform: scale(0.96);
+.empty-ghost-bar {
+  width: 20px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--text-tertiary);
+  opacity: 0.45;
 }
 
-.empty-state-card:focus-visible {
+.empty-ghost-bar-accent {
+  width: 26px;
+  background-color: var(--accent-graphic);
+  opacity: 0.7;
+}
+
+.empty-state-title {
+  font-family: var(--font-primary);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: var(--text-primary);
+}
+
+.empty-state-subtitle {
+  font-family: var(--font-secondary);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.empty-state-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 14px;
+}
+
+.empty-state-cta svg {
+  flex-shrink: 0;
+}
+
+.empty-state-cta:focus-visible {
   outline: 2px solid var(--accent-graphic);
   outline-offset: 4px;
-}
-
-.empty-state-card .placeholder-icon {
-  color: var(--accent-graphic);
-  margin-bottom: 0;
-  transition: transform var(--trans-fast) var(--ease-spring);
-}
-
-@media (hover: hover) {
-  .empty-state-card:hover .placeholder-icon {
-    transform: scale(1.08);
-  }
-}
-
-.empty-state-text-btn {
-  font-size: 16px;
-  color: var(--text-secondary);
-  font-family: var(--font-primary);
-  font-weight: 600;
-  transition: color var(--trans-fast);
-}
-
-@media (hover: hover) {
-  .empty-state-card:hover .empty-state-text-btn {
-    color: var(--text-primary);
-  }
 }
 
 /* Buttons */
