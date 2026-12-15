@@ -577,6 +577,7 @@ import {
           .map((c, idx) => ({
             name: c.label.trim(),
             lastUsed: baseTime - idx,
+            color: c.color,
           }));
         state.historicCounters = normalizeHistoricCounters(seeded);
         if (state.historicCounters.length > 0) {
@@ -590,14 +591,25 @@ import {
 
   const MAX_HISTORIC_COUNTERS = 20;
 
+  const normalizeHistoricColor = (color) => {
+    if (typeof color === "string" && color.startsWith("#")) return color;
+    if (Number.isInteger(color) && color >= 0) return color;
+    return undefined;
+  };
+
   const normalizeHistoricCounters = (entries) => {
     if (!Array.isArray(entries)) return [];
     const sorted = entries
       .filter((e) => e && typeof e.name === "string" && e.name.trim())
-      .map((e) => ({
-        name: e.name.trim(),
-        lastUsed: Number.isFinite(e.lastUsed) ? e.lastUsed : 0,
-      }))
+      .map((e) => {
+        const normalized = {
+          name: e.name.trim(),
+          lastUsed: Number.isFinite(e.lastUsed) ? e.lastUsed : 0,
+        };
+        const color = normalizeHistoricColor(e.color);
+        if (color !== undefined) normalized.color = color;
+        return normalized;
+      })
       .sort((a, b) => b.lastUsed - a.lastUsed);
 
     const seen = new Set();
@@ -663,22 +675,25 @@ import {
     $("#menu-btn-add-historic")?.classList.toggle("hidden", isEmpty);
   };
 
-  const upsertHistoricCounterName = (name, timestamp = Date.now()) => {
+  const upsertHistoricCounterName = (name, color, timestamp = Date.now()) => {
     const trimmed = String(name ?? "").trim();
     if (!trimmed) return;
     const lower = trimmed.toLowerCase();
     const filtered = state.historicCounters.filter(
       (entry) => entry.name.toLowerCase() !== lower,
     );
+    const nextEntry = { name: trimmed, lastUsed: timestamp };
+    const normalizedColor = normalizeHistoricColor(color);
+    if (normalizedColor !== undefined) nextEntry.color = normalizedColor;
     state.historicCounters = normalizeHistoricCounters([
-      { name: trimmed, lastUsed: timestamp },
+      nextEntry,
       ...filtered,
     ]);
     saveHistoricCounters();
     updateHistoricCountersTriggers();
   };
 
-  const renameHistoricCounterName = (oldName, newName) => {
+  const renameHistoricCounterName = (oldName, newName, color) => {
     const oldTrimmed = String(oldName ?? "").trim();
     const newTrimmed = String(newName ?? "").trim();
     if (oldTrimmed) {
@@ -693,7 +708,7 @@ import {
       }
     }
     if (newTrimmed) {
-      upsertHistoricCounterName(newTrimmed);
+      upsertHistoricCounterName(newTrimmed, color);
     } else {
       saveHistoricCounters();
       updateHistoricCountersTriggers();
@@ -3174,6 +3189,7 @@ import {
       if (counter) {
         const oldValue = counter.value;
         const oldLabel = counter.label;
+        const oldColor = counter.color;
         const wasAutoNamed = Boolean(counter.autoNamed);
         if (label !== counter.label) delete counter.autoNamed;
         counter.label = label;
@@ -3184,10 +3200,12 @@ import {
         saveCounters();
         if (label !== oldLabel) {
           if (wasAutoNamed) {
-            upsertHistoricCounterName(label);
+            upsertHistoricCounterName(label, colorId);
           } else {
-            renameHistoricCounterName(oldLabel, label);
+            renameHistoricCounterName(oldLabel, label, colorId);
           }
+        } else if (!wasAutoNamed && colorId !== oldColor) {
+          upsertHistoricCounterName(label, colorId);
         }
 
         if (isReset) {
@@ -3416,11 +3434,19 @@ import {
     const baseTime = Date.now();
     const added = [];
     cleanNames.forEach((label, index) => {
+      const lower = label.toLowerCase();
+      const existing = state.historicCounters.find(
+        (entry) => entry.name.toLowerCase() === lower,
+      );
+      const savedColor = normalizeHistoricColor(existing?.color);
+      const assignedColor =
+        savedColor !== undefined ? savedColor : pickNextCounterColor();
+
       const newCounter = {
         id: createId(),
         label,
         value: 0,
-        color: pickNextCounterColor(),
+        color: assignedColor,
         increment: 1,
         resetValue: 0,
         isNew: true,
@@ -3429,11 +3455,14 @@ import {
       addHistoryLog(newCounter, "Added counter", 0, 0);
       added.push(newCounter);
 
-      const lower = label.toLowerCase();
       state.historicCounters = state.historicCounters.filter(
         (entry) => entry.name.toLowerCase() !== lower,
       );
-      state.historicCounters.push({ name: label, lastUsed: baseTime - index });
+      state.historicCounters.push({
+        name: label,
+        lastUsed: baseTime - index,
+        color: assignedColor,
+      });
     });
 
     state.historicCounters = normalizeHistoricCounters(state.historicCounters);
@@ -3470,14 +3499,16 @@ import {
     const listEl = $("#historic-counters-list");
     if (!listEl) return;
 
-    const activeNames = new Set(
-      state.counters.map((c) => c.label.trim().toLowerCase()).filter(Boolean),
-    );
+    const activeByName = new Map();
+    state.counters.forEach((c) => {
+      const key = c.label.trim().toLowerCase();
+      if (key && !activeByName.has(key)) activeByName.set(key, c);
+    });
 
     // Drop any previously selected name that became active or was removed
     const validNames = new Set(
       state.historicCounters
-        .filter((entry) => !activeNames.has(entry.name.toLowerCase()))
+        .filter((entry) => !activeByName.has(entry.name.toLowerCase()))
         .map((entry) => entry.name),
     );
     for (const name of [...selectedHistoricNames]) {
@@ -3486,9 +3517,25 @@ import {
 
     listEl.innerHTML = state.historicCounters
       .map((entry) => {
-        const isActive = activeNames.has(entry.name.toLowerCase());
+        const lower = entry.name.toLowerCase();
+        const activeCounter = activeByName.get(lower);
+        const isActive = Boolean(activeCounter);
         const isSelected = !isActive && selectedHistoricNames.has(entry.name);
         const safeName = escapeHtml(entry.name);
+        const preferredColor =
+          entry.color !== undefined ? entry.color : activeCounter?.color;
+        const hex =
+          preferredColor !== undefined
+            ? getCounterHex({ color: preferredColor })
+            : null;
+        const badgeStyle = hex
+          ? ` style="--historic-badge-bg: ${hex}; --historic-badge-text: ${getReadableTextColor(hex)}; --historic-badge-border: transparent;"`
+          : "";
+        const trailingIndicator = isActive
+          ? `<span class="historic-counter-badge"${badgeStyle}>Active</span>`
+          : hex
+            ? `<span class="historic-counter-color-dot" style="background-color: ${hex};" aria-hidden="true"></span>`
+            : "";
         return `
           <button
             type="button"
@@ -3503,7 +3550,7 @@ import {
               </svg>
             </span>
             <span class="historic-counter-name">${safeName}</span>
-            ${isActive ? '<span class="historic-counter-badge">Active</span>' : ""}
+            ${trailingIndicator}
           </button>
         `;
       })

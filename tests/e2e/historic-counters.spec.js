@@ -174,3 +174,88 @@ test('caps historic list at 20 names and scrolls while keeping footer actions vi
   await expect(page.locator('#historic-btn-cancel')).toBeInViewport();
   await expect(page.locator('#historic-btn-add')).toBeInViewport();
 });
+
+test('saves preferred color, bumps history on color change, and restores color when re-added', async ({ page }) => {
+  await seed(page, {
+    counters: [counter('a1', 'Alice', 0, { color: 1 })],
+    nameHistory: [
+      { name: 'Bob', lastUsed: 3000, color: 5 },
+      { name: 'Alice', lastUsed: 1000, color: 1 },
+    ],
+  });
+  await page.goto('/');
+
+  // Changing Alice's color without renaming should update her saved color and bump her to the top
+  await cards(page).first().locator('.card-header').click();
+  await expect(page.locator('#edit-counter-dialog')).toBeVisible();
+  await page.locator('#edit-palette-container .palette-swatch[data-color-id="4"]').click();
+  await page.locator('#edit-btn-save').click();
+  await expect(page.locator('#edit-counter-dialog')).toBeHidden();
+
+  const afterColorChange = await stored(page, 'counters-name-history');
+  expect(afterColorChange.map((e) => ({ name: e.name, color: e.color }))).toEqual([
+    { name: 'Alice', color: 4 },
+    { name: 'Bob', color: 5 },
+  ]);
+
+  // Open modal from main menu: Alice has a colored Active pill, Bob has a color dot
+  await page.locator('#btn-open-options').click();
+  await page.locator('#menu-btn-add-historic').click();
+  const dialog = page.locator('#historic-counters-dialog');
+  await expect(dialog).toBeVisible();
+
+  const aliceRow = dialog.locator('.historic-counter-row', { hasText: 'Alice' });
+  const bobRow = dialog.locator('.historic-counter-row', { hasText: 'Bob' });
+
+  await expect(aliceRow.locator('.historic-counter-color-dot')).toHaveCount(0);
+  const aliceBadgeBg = await aliceRow
+    .locator('.historic-counter-badge')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(aliceBadgeBg).not.toBe('rgba(0, 0, 0, 0)');
+
+  await expect(bobRow.locator('.historic-counter-color-dot')).toBeVisible();
+  const bobDotBg = await bobRow
+    .locator('.historic-counter-color-dot')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bobDotBg).not.toBe('rgba(0, 0, 0, 0)');
+
+  // Re-adding Bob assigns Bob's saved color (5)
+  await bobRow.click();
+  await page.locator('#historic-btn-add').click();
+  await expect(dialog).toBeHidden();
+
+  const savedCounters = await stored(page, 'counters-list');
+  const bobCounter = savedCounters.find((c) => c.label === 'Bob');
+  expect(bobCounter.color).toBe(5);
+  await expect(cards(page).nth(1)).toHaveClass(/card-color-5/);
+});
+
+test('supports custom hex colors in historic counter dots, active pills, and re-adding', async ({ page }) => {
+  await seed(page, {
+    counters: [counter('a1', 'Alice', 0, { color: '#1188ff' })],
+    nameHistory: [
+      { name: 'Alice', lastUsed: 3000, color: '#1188ff' },
+      { name: 'Bob', lastUsed: 2000, color: '#ff3366' },
+    ],
+  });
+  await page.goto('/');
+
+  await page.locator('#btn-open-options').click();
+  await page.locator('#menu-btn-add-historic').click();
+  const dialog = page.locator('#historic-counters-dialog');
+  await expect(dialog).toBeVisible();
+
+  const aliceBadge = dialog.locator('.historic-counter-row', { hasText: 'Alice' }).locator('.historic-counter-badge');
+  await expect(aliceBadge).toHaveCSS('background-color', 'rgb(17, 136, 255)');
+
+  const bobRow = dialog.locator('.historic-counter-row', { hasText: 'Bob' });
+  await expect(bobRow.locator('.historic-counter-color-dot')).toHaveCSS('background-color', 'rgb(255, 51, 102)');
+
+  await bobRow.click();
+  await page.locator('#historic-btn-add').click();
+  await expect(dialog).toBeHidden();
+
+  const savedCounters = await stored(page, 'counters-list');
+  expect(savedCounters.find((c) => c.label === 'Bob').color).toBe('#ff3366');
+});
+
