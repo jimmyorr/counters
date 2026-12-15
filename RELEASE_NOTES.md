@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.4.6
+
+* **Counters:** Added a history view to browse past counters and track name changes over time.
+
 ## 0.4.5
 
 * **App icon:** Refreshed with a clean vector plus across web, iOS, and Android.
