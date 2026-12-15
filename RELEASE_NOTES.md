@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.4.5
+
+* **App icon:** Refreshed with a clean vector plus across web, iOS, and Android.
+* **Counters:** Replaced the tab icon with stacked cards and unified the flow for adding new counters.
+
 ## 0.4.4
 
 * **Under the hood:** Improved how updates are built and delivered.

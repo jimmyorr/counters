@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <script>window.__APP_VERSION__ = "0.4.4";
-window.__COMMIT_HASH__ = "9bcb212";
+    <script>window.__APP_VERSION__ = "0.4.5";
+window.__COMMIT_HASH__ = "8b61458";
 window.__IS_DIRTY__ = false;</script>
 
     <meta charset="UTF-8" />
@@ -17,7 +17,8 @@ window.__IS_DIRTY__ = false;</script>
 
     <title>Counters</title>
 
-    <!-- Custom premium ultra-bold vector favicon -->
+    <!-- Vector favicon with PNG fallback -->
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="icon" type="image/png" href="./favicon.png" />
 
     <!-- iOS Home Screen Icon -->
@@ -98,10 +99,10 @@ window.__IS_DIRTY__ = false;</script>
         root.setAttribute("data-layout", savedLayout);
       })();
     </script>
-    <script type="module" crossorigin src="./assets/main-CB9qs23u.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/palettes-DQZasilc.js">
+    <script type="module" crossorigin src="./assets/main-c2Reen70.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/palettes-DuEDNFDB.js">
     <link rel="modulepreload" crossorigin href="./assets/logger-CEcUDWov.js">
-    <link rel="stylesheet" crossorigin href="./assets/palettes-USE6Z98F.css">
+    <link rel="stylesheet" crossorigin href="./assets/palettes-lAGp4LMv.css">
   <link rel="manifest" href="./manifest.webmanifest"></head>
   <body>
     <!-- Subtle ambient background gradient influenced by the current leader -->
@@ -192,7 +193,7 @@ window.__IS_DIRTY__ = false;</script>
           </svg>
         </button>
         <button
-          class="header-btn counters-only-control"
+          class="header-btn header-btn-accent counters-only-control"
           id="btn-add-counter"
           title="Add counter"
           aria-label="Add counter"
@@ -201,11 +202,15 @@ window.__IS_DIRTY__ = false;</script>
             aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            fill="currentColor"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
           >
-            <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z" />
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
         </button>
         <button
@@ -248,31 +253,44 @@ window.__IS_DIRTY__ = false;</script>
 
           <!-- Empty State -->
           <div class="empty-state hidden" id="empty-state-view">
+            <div class="empty-state-intro">
+              <div class="empty-state-graphic" aria-hidden="true">
+                <div class="empty-ghost-card empty-ghost-card-lead">
+                  <span class="empty-ghost-sign">−</span>
+                  <span class="empty-ghost-bar empty-ghost-bar-accent"></span>
+                  <span class="empty-ghost-sign">+</span>
+                </div>
+                <div class="empty-ghost-card">
+                  <span class="empty-ghost-sign">−</span>
+                  <span class="empty-ghost-bar"></span>
+                  <span class="empty-ghost-sign">+</span>
+                </div>
+              </div>
+              <h2 class="empty-state-title">No counters yet</h2>
+              <p class="empty-state-subtitle">
+                Track game scores, tallies, or rounds.
+              </p>
+            </div>
             <button
-              class="empty-state-card"
+              class="primary-btn empty-state-cta"
               id="btn-empty-placeholder-icon"
               aria-label="Add counter"
             >
-              <div class="placeholder-icon">
-                <svg
-                  aria-hidden="true"
-                  class="accent-badge-svg"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  width="64"
-                  height="64"
-                >
-                  <circle cx="12" cy="12" r="11.25" class="accent-badge-fill accent-badge-circle" />
-                  <path
-                    d="M12 6.25v11.5M6.25 12h11.5"
-                    class="accent-badge-mark"
-                    stroke-width="2.55"
-                    stroke-linecap="round"
-                    fill="none"
-                  />
-                </svg>
-              </div>
-              <div class="empty-state-text-btn">Add a counter</div>
+              <svg
+                aria-hidden="true"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              >
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Add counter</span>
             </button>
           </div>
         </section>
@@ -517,29 +535,26 @@ window.__IS_DIRTY__ = false;</script>
             viewBox="0 0 24 24"
             fill="currentColor"
           >
-            <defs>
-              <mask id="plus-minus-mask-nav">
-                <rect width="24" height="24" fill="white" />
-                <path
-                  d="M2.5 21.5L21.5 2.5"
-                  stroke="black"
-                  stroke-width="2"
-                />
-                <path
-                  d="M6 8.5h5M13 15.5h5M15.5 13v5"
-                  stroke="black"
-                  stroke-width="2.1"
-                  stroke-linecap="round"
-                />
-              </mask>
-            </defs>
+            <rect x="3" y="3" width="18" height="4.8" rx="1.6" />
             <rect
-              x="3"
-              y="3"
-              width="18"
-              height="18"
-              rx="2.5"
-              mask="url(#plus-minus-mask-nav)"
+              x="3.85"
+              y="10.45"
+              width="16.3"
+              height="3.1"
+              rx="0.95"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            />
+            <rect
+              x="3.85"
+              y="17.05"
+              width="16.3"
+              height="3.1"
+              rx="0.95"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
             />
           </svg>
         </span>
