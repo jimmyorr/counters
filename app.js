@@ -19,6 +19,7 @@ import { Keyboard } from "@capacitor/keyboard";
 import confetti from "canvas-confetti";
 import { FirebaseAnalytics } from "@capacitor-firebase/analytics";
 import { log } from "./logger.js";
+import { getSessionSeason } from "./seasons.js";
 import {
   PALETTES,
   PALETTE_INSTRUMENTS as SHIPPED_PALETTE_INSTRUMENTS,
@@ -5250,7 +5251,7 @@ import {
   // ------------------------------------------------------------------------
   // 18b. First-player Picker tab (Chwazi-style multi-touch selector)
   // ------------------------------------------------------------------------
-  const PICKER_SHAPES = [
+  const PICKER_STANDARD_SHAPES = [
     {
       name: "triangle",
       markup:
@@ -5298,6 +5299,72 @@ import {
     },
   ];
 
+  // Seasonal Picker shape sets keyed by season ID from seasons.js
+  const PICKER_SHAPE_SETS = {
+    holiday: [
+      {
+        name: "snowflake",
+        markup:
+          '<polygon class="picker-shape-path" points="50,35 63,42.5 63,57.5 50,65 37,57.5 37,42.5" /><path class="picker-shape-detail" d="M50,10 V90 M15.4,30 L84.6,70 M84.6,30 L15.4,70 M41,19 L50,27 L59,19 M41,81 L50,73 L59,81 M21,42 L29,38 L27,29 M79,58 L71,62 L73,71 M73,29 L71,38 L79,42 M27,71 L29,62 L21,58" />',
+      },
+      {
+        name: "evergreen",
+        markup:
+          '<path class="picker-shape-path" d="M50,10 L71,36 H60 L78,58 H64 L84,78 H57 V90 H43 V78 H16 L36,58 H22 L40,36 H29 Z" />',
+      },
+      {
+        name: "ornament",
+        markup:
+          '<circle class="picker-shape-path" cx="50" cy="56" r="32" /><path class="picker-shape-detail" d="M41,24 V16 H59 V24 M45,16 C45,9 55,9 55,16 M22,56 Q36,46 50,56 T78,56" />',
+      },
+      {
+        name: "bell",
+        markup:
+          '<path class="picker-shape-path" d="M50,18 C32,18 24,33 24,52 C24,64 18,70 15,74 H85 C82,70 76,64 76,52 C76,33 68,18 50,18 Z" /><path class="picker-shape-detail" d="M44,18 C44,11 56,11 56,18 M42,74 A8,8 0 0 0 58,74" />',
+      },
+      {
+        name: "mitten",
+        markup:
+          '<path class="picker-shape-path" d="M32,74 V38 C32,20 66,20 66,38 V49 L76,44 C84,40 89,50 82,56 L66,68 V74 H32 Z" /><rect class="picker-shape-path" x="28" y="74" width="42" height="14" rx="5" />',
+      },
+      {
+        name: "candle",
+        markup:
+          '<rect class="picker-shape-path" x="34" y="42" width="32" height="46" rx="5" /><path class="picker-shape-path" d="M50,10 C60,21 62,31 50,36 C38,31 40,21 50,10 Z" /><path class="picker-shape-detail" d="M24,88 H76" />',
+      },
+      {
+        name: "gingerbread",
+        markup:
+          '<path class="picker-shape-path" d="M50,13 C59,13 65,20 64,29 C63,34 59,37 59,39 L78,41 C84,42 84,52 77,53 L62,55 L70,80 C72,87 62,90 58,83 L50,69 L42,83 C38,90 28,87 30,80 L38,55 L23,53 C16,52 16,42 22,41 L41,39 C41,37 37,34 36,29 C35,20 41,13 50,13 Z" />',
+      },
+      {
+        name: "star-of-david",
+        markup:
+          '<polygon class="picker-shape-path" points="50,10 84.64,70 15.36,70" /><polygon class="picker-shape-path" points="50,90 15.36,30 84.64,30" />',
+      },
+      {
+        name: "dreidel",
+        markup:
+          '<path class="picker-shape-path" d="M44,12 H56 V28 H76 V60 L50,89 L24,60 V28 H44 Z" /><path class="picker-shape-detail" d="M24,60 H76" />',
+      },
+    ],
+  };
+
+  const resolvePickerShapeSet = () => {
+    const override = new URLSearchParams(window.location.search).get("shapeSet");
+    if (override === "standard") {
+      return { id: "standard", shapes: PICKER_STANDARD_SHAPES };
+    }
+    if (override && PICKER_SHAPE_SETS[override]) {
+      return { id: override, shapes: PICKER_SHAPE_SETS[override] };
+    }
+    const season = getSessionSeason();
+    if (season && PICKER_SHAPE_SETS[season.id]) {
+      return { id: season.id, shapes: PICKER_SHAPE_SETS[season.id] };
+    }
+    return { id: "standard", shapes: PICKER_STANDARD_SHAPES };
+  };
+
   const setupPicker = () => {
     const stage = $("#picker-stage");
     const circlesLayer = $("#picker-circles");
@@ -5311,6 +5378,17 @@ import {
     const modeText = $("#header-picker-mode-text");
     const tabsSlider = $("#tabs-slider");
     if (!stage || !circlesLayer) return;
+
+    // Resolve seasonal shape set once on page load via shared seasons.js
+    const sessionSeason = getSessionSeason();
+    if (sessionSeason) {
+      document.documentElement.dataset.season = sessionSeason.id;
+    } else {
+      delete document.documentElement.dataset.season;
+    }
+    const activeShapeSet = resolvePickerShapeSet();
+    const activeShapes = activeShapeSet.shapes;
+    stage.dataset.shapeSet = activeShapeSet.id;
 
     const PICKER_COUNTDOWN_MS = 3000;
     const PICKER_EXPLOSION_STAGGER_MS = 140;
@@ -5503,7 +5581,7 @@ import {
     const shuffleRoundPools = () => {
       const activePalette = palettes[state.settings.palette] || palettes.bold;
       roundColorOrder = shuffleIndices(activePalette.colors.length);
-      roundShapeOrder = shuffleIndices(PICKER_SHAPES.length);
+      roundShapeOrder = shuffleIndices(activeShapes.length);
       selectRoundChord();
       fallbackColorIndex = 0;
       fallbackShapeIndex = 0;
@@ -5533,12 +5611,12 @@ import {
         if (entry.shapeSlot !== null) usedShapeSlots.add(entry.shapeSlot);
       });
       for (const shapeSlot of roundShapeOrder) {
-        if (!usedShapeSlots.has(shapeSlot) && PICKER_SHAPES[shapeSlot]) {
-          return { shape: PICKER_SHAPES[shapeSlot], shapeSlot };
+        if (!usedShapeSlots.has(shapeSlot) && activeShapes[shapeSlot]) {
+          return { shape: activeShapes[shapeSlot], shapeSlot };
         }
       }
-      const fallbackSlot = fallbackShapeIndex++ % PICKER_SHAPES.length;
-      return { shape: PICKER_SHAPES[fallbackSlot], shapeSlot: null };
+      const fallbackSlot = fallbackShapeIndex++ % activeShapes.length;
+      return { shape: activeShapes[fallbackSlot], shapeSlot: null };
     };
 
     const allocateNote = () => {
@@ -5616,7 +5694,7 @@ import {
       { count = PICKER_PARTICLE_COUNT, color = entry.color, shape = entry.shape } = {},
     ) => {
       if (!particlesLayer || prefersReducedMotion()) return;
-      const shapeDef = PICKER_SHAPES.find((s) => s.name === shape) || PICKER_SHAPES[0];
+      const shapeDef = activeShapes.find((s) => s.name === shape) || activeShapes[0];
 
       for (let i = 0; i < count; i++) {
         const particle = document.createElement("div");
@@ -5716,7 +5794,7 @@ import {
             ? activePalette.colors[colorSlot]
             : `hsl(${Math.round(((t + 1) * 137.508) % 360)} 78% 54%)`;
         const shapeSlot = roundShapeOrder[t % roundShapeOrder.length];
-        const shape = PICKER_SHAPES[shapeSlot] || PICKER_SHAPES[t % PICKER_SHAPES.length];
+        const shape = activeShapes[shapeSlot] || activeShapes[t % activeShapes.length];
         return { teamIndex: t, color, shape, memberIds: [] };
       });
 
