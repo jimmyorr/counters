@@ -728,9 +728,10 @@ test.describe('Picker seasonal shape sets', () => {
   ];
 
   test('uses standard shapes on Dec 14 and all 9 holiday shapes on Dec 15 in any year', async ({ page }) => {
-    // Dec 14 -> standard
+    // Dec 14 -> standard (no active season)
     await page.clock.install({ time: new Date('2028-12-14T23:59:00') });
     await page.goto('/');
+    await expect(page.locator('html')).not.toHaveAttribute('data-season');
     await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'standard');
 
     // Dec 15 -> holiday (recurring annually without per-year config)
@@ -738,6 +739,7 @@ test.describe('Picker seasonal shape sets', () => {
     await page.reload();
     await page.locator('[data-tab-btn="picker"]').click();
     await expect(page.locator('#picker-stage')).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator('html')).toHaveAttribute('data-season', 'holiday');
     await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'holiday');
 
     for (let i = 1; i <= 9; i++) {
@@ -753,6 +755,7 @@ test.describe('Picker seasonal shape sets', () => {
     await page.goto('/');
     await page.locator('[data-tab-btn="picker"]').click();
     await expect(page.locator('#picker-stage')).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator('html')).toHaveAttribute('data-season', 'holiday');
     await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'holiday');
 
     // Start and finish a session at 23:59
@@ -771,9 +774,14 @@ test.describe('Picker seasonal shape sets', () => {
 
     // Fresh page load on Jan 1 -> switches back to standard shapes
     await page.reload();
+    await expect(page.locator('html')).not.toHaveAttribute('data-season');
     await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'standard');
 
-    // Explicit ?shapeSet=holiday query param overrides date window for off-season previews
+    // App-wide ?season=holiday and Picker-specific ?shapeSet=holiday overrides work off-season
+    await page.goto('/?season=holiday');
+    await expect(page.locator('html')).toHaveAttribute('data-season', 'holiday');
+    await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'holiday');
+
     await page.goto('/?shapeSet=holiday');
     await expect(page.locator('#picker-stage')).toHaveAttribute('data-shape-set', 'holiday');
   });
