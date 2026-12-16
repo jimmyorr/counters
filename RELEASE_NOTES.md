@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.5.0
+
+* **Picker:** Added seasonal shape sets that appear automatically throughout the year, starting with a festive holiday collection from December 15–31.
+
 ## 0.4.6
 
 * **Counters:** Added a history view to browse past counters and track name changes over time.
