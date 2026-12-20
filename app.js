@@ -2703,6 +2703,34 @@ import {
   // ------------------------------------------------------------------------
   // 13. Main Menu & Points to Win Logic
   // ------------------------------------------------------------------------
+  const detectMobileWebPlatform = () => {
+    if (Capacitor.isNativePlatform()) return null;
+
+    const uaData = navigator.userAgentData;
+    const ua = navigator.userAgent || "";
+
+    if (uaData?.platform === "Android" || /Android/i.test(ua)) {
+      return "android";
+    }
+
+    if (
+      uaData?.platform === "iOS" ||
+      /iPhone|iPod|iPad/i.test(ua) ||
+      (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
+    ) {
+      return "ios";
+    }
+
+    if (
+      uaData?.mobile === true ||
+      window.matchMedia?.("(pointer: coarse) and (hover: none)")?.matches
+    ) {
+      return "unknown";
+    }
+
+    return null;
+  };
+
   const setupMainMenuDialog = () => {
     const dialog = $("#main-menu-dialog");
     const openBtn = $("#btn-open-options");
@@ -2965,6 +2993,22 @@ import {
         playHaptic(ImpactStyle.Medium);
       });
     });
+
+    const mobilePlatform = detectMobileWebPlatform();
+    const storeDivider = $("#menu-app-store-divider");
+    const appStoreLink = $("#menu-link-app-store");
+    const googlePlayLink = $("#menu-link-google-play");
+    if (mobilePlatform) {
+      storeDivider?.classList.remove("hidden");
+      if (mobilePlatform === "ios" || mobilePlatform === "unknown") {
+        appStoreLink?.classList.remove("hidden");
+      }
+      if (mobilePlatform === "android" || mobilePlatform === "unknown") {
+        googlePlayLink?.classList.remove("hidden");
+      }
+    }
+    appStoreLink?.addEventListener("click", () => dialog.close());
+    googlePlayLink?.addEventListener("click", () => dialog.close());
   };
 
   // Populate dynamic quick-add grids inside calculator overlay

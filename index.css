@@ -3328,6 +3328,10 @@ dialog[open].options-menu-dialog.closing {
   margin: 4px 0;
 }
 
+.menu-divider.hidden {
+  display: none;
+}
+
 .options-group {
   display: flex;
   flex-direction: column;
@@ -3402,6 +3406,7 @@ dialog[open].options-menu-dialog.closing {
   font-size: 13.5px;
   font-weight: 600;
   text-align: left;
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 10px;
