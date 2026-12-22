@@ -511,82 +511,86 @@ import {
       applyAccentTokens(state.settings.themeHue);
       return;
     }
-    try {
-      const savedCounters = (await Preferences.get({ key: "counters-list" }))
-        .value;
-      const savedSettings = (
-        await Preferences.get({ key: "counters-settings" })
-      ).value;
-      const savedHistory = (await Preferences.get({ key: "counters-history" }))
-        .value;
-      const savedHistoricCounters = (
-        await Preferences.get({ key: "counters-name-history" })
-      ).value;
-
-      if (savedCounters) {
-        state.counters = JSON.parse(savedCounters).map((counter) => ({
-          ...counter,
-          label: counter.label || "",
-        }));
-      } else {
-        state.counters = [];
-        saveCounters();
+    // Read each saved key on its own, so one that's unreadable doesn't keep
+    // the others from loading. A key that fails is left alone (not
+    // overwritten until the app next saves that part).
+    const readSaved = async (key) => {
+      try {
+        const { value } = await Preferences.get({ key });
+        return {
+          ok: true,
+          found: value !== null && value !== undefined,
+          value: value ? JSON.parse(value) : null,
+        };
+      } catch (e) {
+        log.error(`Failed to load saved ${key}`, e);
+        return { ok: false, found: false, value: null };
       }
+    };
 
-      if (savedSettings) {
-        state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
-      } else {
-        const legacyLayout = localStorage.getItem("counters-layout");
-        if (legacyLayout) state.settings.layout = legacyLayout;
-      }
-      // Theme used to live only in localStorage; adopt it once, then Preferences is the source of truth
-      if (!state.settings.theme) {
-        state.settings.theme =
-          localStorage.getItem("counters-theme") || "system";
-        saveSettings();
-      }
-      applyTheme(state.settings.theme);
-      applyAccentTokens(state.settings.themeHue);
-      localStorage.setItem("counters-layout", state.settings.layout);
-      localStorage.setItem("counters-theme", state.settings.theme);
-      localStorage.setItem("counters-theme-hue", String(state.settings.themeHue));
+    const savedCounters = await readSaved("counters-list");
+    if (Array.isArray(savedCounters.value)) {
+      state.counters = savedCounters.value.map((counter) => ({
+        ...counter,
+        label: counter.label || "",
+      }));
+    } else {
+      state.counters = [];
+      if (savedCounters.ok && !savedCounters.found) saveCounters();
+    }
 
-      if (state.settings.keepAwake) {
-        KeepAwake.keepAwake().catch((err) =>
-          log.warn("KeepAwake failed:", err),
-        );
-      }
+    const savedSettings = await readSaved("counters-settings");
+    if (savedSettings.value && typeof savedSettings.value === "object") {
+      state.settings = { ...state.settings, ...savedSettings.value };
+    } else if (!savedSettings.found) {
+      const legacyLayout = localStorage.getItem("counters-layout");
+      if (legacyLayout) state.settings.layout = legacyLayout;
+    }
+    // Theme used to live only in localStorage; adopt it once, then Preferences is the source of truth
+    if (!state.settings.theme) {
+      state.settings.theme =
+        localStorage.getItem("counters-theme") || "system";
+      if (savedSettings.ok) saveSettings();
+    }
+    applyTheme(state.settings.theme);
+    applyAccentTokens(state.settings.themeHue);
+    localStorage.setItem("counters-layout", state.settings.layout);
+    localStorage.setItem("counters-theme", state.settings.theme);
+    localStorage.setItem("counters-theme-hue", String(state.settings.themeHue));
 
-      if (savedHistory) {
-        state.history = JSON.parse(savedHistory).map((entry) => ({
+    if (state.settings.keepAwake) {
+      KeepAwake.keepAwake().catch((err) =>
+        log.warn("KeepAwake failed:", err),
+      );
+    }
+
+    const savedHistory = await readSaved("counters-history");
+    state.history = Array.isArray(savedHistory.value)
+      ? savedHistory.value.map((entry) => ({
           ...entry,
           counterLabel: entry.counterLabel || "",
-        }));
-      } else {
-        state.history = [];
-      }
+        }))
+      : [];
 
-      if (savedHistoricCounters !== null && savedHistoricCounters !== undefined) {
-        state.historicCounters = normalizeHistoricCounters(
-          JSON.parse(savedHistoricCounters),
-        );
-      } else {
-        // Seed once for existing users upgrading with custom counters already on the board
-        const baseTime = Date.now();
-        const seeded = state.counters
-          .filter((c) => !c.autoNamed && c.label && c.label.trim())
-          .map((c, idx) => ({
-            name: c.label.trim(),
-            lastUsed: baseTime - idx,
-            color: c.color,
-          }));
-        state.historicCounters = normalizeHistoricCounters(seeded);
-        if (state.historicCounters.length > 0) {
-          saveHistoricCounters();
-        }
+    const savedHistoricCounters = await readSaved("counters-name-history");
+    if (savedHistoricCounters.found) {
+      state.historicCounters = normalizeHistoricCounters(
+        savedHistoricCounters.value,
+      );
+    } else if (savedHistoricCounters.ok) {
+      // Seed once for existing users upgrading with custom counters already on the board
+      const baseTime = Date.now();
+      const seeded = state.counters
+        .filter((c) => !c.autoNamed && c.label && c.label.trim())
+        .map((c, idx) => ({
+          name: c.label.trim(),
+          lastUsed: baseTime - idx,
+          color: c.color,
+        }));
+      state.historicCounters = normalizeHistoricCounters(seeded);
+      if (state.historicCounters.length > 0) {
+        saveHistoricCounters();
       }
-    } catch (e) {
-      log.error("Failed to load local storage state", e);
     }
   };
 

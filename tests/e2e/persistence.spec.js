@@ -64,3 +64,27 @@ test('two tabs do not overwrite each other', async ({ page, context }) => {
   await expect(cards(page)).toHaveCount(2);
   expect(JSON.parse(await stored(page, 'counters-list'))).toHaveLength(2);
 });
+
+test('a corrupted saved value does not keep the rest from loading', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem(
+      'CapacitorStorage.counters-list',
+      JSON.stringify([{ id: 'a', label: 'Alpha', value: 3, color: 0, increment: 1, resetValue: 0 }]),
+    );
+    localStorage.setItem('CapacitorStorage.counters-history', '{not json');
+    localStorage.setItem('CapacitorStorage.counters-settings', JSON.stringify({ theme: 'dark' }));
+    localStorage.setItem(
+      'CapacitorStorage.counters-name-history',
+      JSON.stringify([{ name: 'Alpha', lastUsed: 1 }]),
+    );
+  });
+  await page.goto('/');
+
+  await expect(cards(page)).toHaveCount(1);
+  await expect(page.locator('html')).toHaveClass(/dark-mode/);
+  await expect(page.locator('#menu-btn-add-historic')).not.toHaveClass(/hidden/);
+  // The unreadable history is left as it was rather than overwritten on load
+  expect(await stored(page, 'counters-history')).toBe('{not json');
+});
