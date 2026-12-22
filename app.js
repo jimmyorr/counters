@@ -3377,6 +3377,25 @@ import {
     });
   };
 
+  // ± buttons beside number fields: iOS's decimal keypad has no minus key, so
+  // on touch screens this is the only way to type a negative number
+  const setupSignToggles = () => {
+    $$(".sign-toggle").forEach((btn) => {
+      const input = document.getElementById(btn.dataset.signFor);
+      if (!input) return;
+      // Keep focus (and the keyboard) on the field
+      btn.addEventListener("pointerdown", (e) => e.preventDefault());
+      btn.addEventListener("click", () => {
+        const value = parseFloat(input.value);
+        if (!Number.isFinite(value) || value === 0) return;
+        input.value = String(cleanFloat(-value));
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        playHaptic(ImpactStyle.Light);
+        playClickSound();
+      });
+    });
+  };
+
   const setupEditValueDialog = () => {
     const dialog = $("#edit-value-dialog");
     const form = $("#edit-value-form");
@@ -6304,6 +6323,7 @@ import {
     setupCalculatorDialog();
     setupEditCounterDialog();
     setupEditValueDialog();
+    setupSignToggles();
     setupHistoryDialog();
     setupHistoricCountersDialog();
     setupConfirmDialog();

@@ -72,3 +72,37 @@ test('supports fractional increments below 1 without floating-point drift', asyn
   await expect(valueOf(alpha)).toHaveText('0.3');
   expect((await stored(page, 'counters-list'))[0].value).toBe(0.3);
 });
+
+// iOS's decimal keypad has no minus key, so touch screens get a ± button
+test('the ± buttons make the value and reset value negative', async ({ page }) => {
+  await openEdit(page, 'a');
+  await page.locator('#edit-reset-val').fill('20');
+  await page.locator('[data-sign-for="edit-value-input-details"]').click();
+  await page.locator('[data-sign-for="edit-reset-val"]').click();
+  await expect(page.locator('#edit-value-input-details')).toHaveValue('-10');
+  await expect(page.locator('#edit-btn-reset')).toHaveText('Reset to -20');
+
+  // Tapping again flips it back
+  await page.locator('[data-sign-for="edit-reset-val"]').click();
+  await page.locator('[data-sign-for="edit-reset-val"]').click();
+  await page.locator('#edit-btn-save').click();
+  await expect(valueOf(card(page, 'a'))).toHaveText('-10');
+  expect((await stored(page, 'counters-list'))[0]).toMatchObject({ value: -10, resetValue: -20 });
+});
+
+test('the ± button keeps focus in the field so the keyboard stays up', async ({ page }) => {
+  const alpha = card(page, 'a');
+  const box = await alpha.locator('.card-value-body').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(page.locator('#edit-value-dialog')).toBeVisible();
+  await page.mouse.up();
+  const input = page.locator('#edit-value-input');
+  await expect(input).toBeFocused();
+
+  await page.locator('[data-sign-for="edit-value-input"]').tap();
+  await expect(input).toHaveValue('-10');
+  await expect(input).toBeFocused();
+  await page.locator('#edit-value-form button[type="submit"]').click();
+  await expect(valueOf(alpha)).toHaveText('-10');
+});

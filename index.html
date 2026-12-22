@@ -851,15 +851,18 @@
           <div class="form-row">
             <div class="form-group">
               <label for="edit-value-input-details">Value</label>
-              <input
-                type="number"
-                inputmode="decimal"
-                step="any"
-                id="edit-value-input-details"
-                class="form-input"
-                required
-                placeholder="0"
-              />
+              <div class="signed-input">
+                <input
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  id="edit-value-input-details"
+                  class="form-input"
+                  required
+                  placeholder="0"
+                />
+                <button type="button" class="sign-toggle" data-sign-for="edit-value-input-details" aria-label="Switch between positive and negative">±</button>
+              </div>
               <span class="field-hint">Current</span>
             </div>
             <div class="form-group">
@@ -878,15 +881,18 @@
             </div>
             <div class="form-group">
               <label for="edit-reset-val">Reset</label>
-              <input
-                type="number"
-                inputmode="decimal"
-                step="any"
-                id="edit-reset-val"
-                class="form-input"
-                required
-                placeholder="0"
-              />
+              <div class="signed-input">
+                <input
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  id="edit-reset-val"
+                  class="form-input"
+                  required
+                  placeholder="0"
+                />
+                <button type="button" class="sign-toggle" data-sign-for="edit-reset-val" aria-label="Switch between positive and negative">±</button>
+              </div>
               <span class="field-hint">On reset</span>
             </div>
           </div>
@@ -1630,16 +1636,19 @@
           autocomplete="off"
         >
           <div class="form-group edit-value-group">
-            <input
-              type="number"
-              inputmode="decimal"
-              step="any"
-              id="edit-value-input"
-              class="form-input"
-              required
-              placeholder="Value"
-              aria-label="Value"
-            />
+            <div class="signed-input">
+              <input
+                type="number"
+                inputmode="decimal"
+                step="any"
+                id="edit-value-input"
+                class="form-input"
+                required
+                placeholder="Value"
+                aria-label="Value"
+              />
+              <button type="button" class="sign-toggle" data-sign-for="edit-value-input" aria-label="Switch between positive and negative">±</button>
+            </div>
           </div>
           <div class="dialog-action-row">
             <button

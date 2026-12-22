@@ -3158,6 +3158,47 @@ input[type="number"]::-webkit-inner-spin-button {
   border-color: var(--accent-color);
 }
 
+/* ± button inside number fields. iOS's decimal keypad has no minus key, so
+   touch screens get one; keyboards can type "-" */
+.signed-input {
+  position: relative;
+}
+
+.sign-toggle {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .signed-input .form-input,
+  :root.keyboard-open #edit-counter-dialog .signed-input .form-input {
+    padding-right: 46px;
+  }
+
+  .sign-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    width: 36px;
+    height: 36px;
+    transform: translateY(-50%);
+    border: none;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+    color: var(--text-primary);
+    font-family: var(--font-primary);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .sign-toggle:active {
+    background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+  }
+}
+
 .form-row {
   display: flex;
   gap: 14px;
