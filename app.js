@@ -2765,11 +2765,18 @@ import {
             value: c.value,
           }));
           const addedLogIds = [];
+          const droppedLogs = [];
           state.counters.forEach((counter) => {
             const oldValue = counter.value;
             counter.value = counter.resetValue || 0;
-            addHistoryLog(counter, "Reset counter", oldValue, counter.value);
+            const dropped = addHistoryLog(
+              counter,
+              "Reset counter",
+              oldValue,
+              counter.value,
+            );
             if (state.history[0]) addedLogIds.push(state.history[0].id);
+            if (dropped) droppedLogs.push(dropped);
           });
           saveCounters();
 
@@ -2790,13 +2797,8 @@ import {
                 if (c) c.value = value;
               });
               // Remove the "Reset counter" history entries — the reset never happened
-              if (addedLogIds.length > 0) {
-                state.history = state.history.filter(
-                  (h) => !addedLogIds.includes(h.id),
-                );
-              }
+              undoHistoryEntries(addedLogIds, droppedLogs);
               saveCounters();
-              saveHistory();
               renderCountersList();
               renderHistory();
               triggerAutoSortWithDebounce();
@@ -3256,7 +3258,7 @@ import {
         }
 
         if (isReset) {
-          addHistoryLog(counter, "Reset value", oldValue, value);
+          const droppedLog = addHistoryLog(counter, "Reset value", oldValue, value);
           const resetLogId = state.history[0]?.id;
           announceValue(counter);
           showToast(`${counter.label} reset to ${formatNumber(value)}`, {
@@ -3265,9 +3267,8 @@ import {
             onAction: () => {
               counter.value = oldValue;
               // The reset never happened, so drop its history entry
-              state.history = state.history.filter((h) => h.id !== resetLogId);
+              undoHistoryEntries([resetLogId], droppedLog ? [droppedLog] : []);
               saveCounters();
-              saveHistory();
               renderCountersList();
               triggerAutoSortWithDebounce();
               announceValue(counter);
@@ -3329,8 +3330,9 @@ import {
             );
             if (deletedIndex === -1) return;
             let deletedLogId = null;
+            let droppedLog;
             if (counter) {
-              addHistoryLog(
+              droppedLog = addHistoryLog(
                 counter,
                 "Deleted counter",
                 counter.value,
@@ -3351,13 +3353,9 @@ import {
                 state.counters.splice(at, 0, deletedCounter);
                 // Remove the "Deleted counter" history entry — the delete never happened
                 if (deletedLogId) {
-                  const hIdx = state.history.findIndex(
-                    (h) => h.id === deletedLogId,
-                  );
-                  if (hIdx !== -1) state.history.splice(hIdx, 1);
+                  undoHistoryEntries([deletedLogId], droppedLog ? [droppedLog] : []);
                 }
                 saveCounters();
-                saveHistory();
                 renderCountersList();
                 renderHistory();
                 showToast(`Counter restored`);
@@ -4061,6 +4059,7 @@ import {
   };
 
   // Helper: History Log Writer
+  const MAX_HISTORY = 50;
   const addHistoryLog = (counter, actionLabel, oldValue, newValue) => {
     let progressionVal;
     if (typeof oldValue === "string" && newValue === undefined) {
@@ -4096,11 +4095,23 @@ import {
     };
     state.history.unshift(log);
 
-    // Capacity ceiling (50 entries)
-    if (state.history.length > 50) {
-      state.history.pop();
-    }
+    // Capacity ceiling. Return the entry it pushes out, so an undo can bring it back.
+    const dropped =
+      state.history.length > MAX_HISTORY ? state.history.pop() : undefined;
 
+    saveHistory();
+    return dropped;
+  };
+
+  // Take back the history entries of an undone action, and bring back the
+  // older entries they pushed past the limit, given in the order they were
+  // dropped. Each drop was the oldest left, so the first dropped goes last.
+  const undoHistoryEntries = (ids, dropped = []) => {
+    const remove = new Set(ids);
+    state.history = [
+      ...state.history.filter((h) => !remove.has(h.id)),
+      ...[...dropped].reverse(),
+    ].slice(0, MAX_HISTORY);
     saveHistory();
   };
 
