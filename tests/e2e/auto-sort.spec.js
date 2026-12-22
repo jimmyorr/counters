@@ -74,3 +74,25 @@ test('deleting while a sort is pending removes the right counter', async ({ page
 
   await expect(labels(page)).toHaveText(['Alpha']);
 });
+
+test('reset all and its undo re-sort after the delay', async ({ page }) => {
+  await seed(page, {
+    counters: [
+      counter('a', 'Alpha', 9, { resetValue: 1 }),
+      counter('b', 'Bravo', 5, { resetValue: 8 }),
+      counter('c', 'Charlie', 1, { resetValue: 4 }),
+    ],
+    settings: { autoSort: true },
+  });
+  await bootFrozen(page);
+  await expect(labels(page)).toHaveText(['Alpha', 'Bravo', 'Charlie']);
+
+  await openMainMenuItem(page, 'menu-btn-reset-counters');
+  await confirm(page);
+  await page.clock.runFor(3100);
+  await expect(labels(page)).toHaveText(['Bravo', 'Charlie', 'Alpha']);
+
+  await page.locator('#toast-action').click();
+  await page.clock.runFor(3100);
+  await expect(labels(page)).toHaveText(['Alpha', 'Bravo', 'Charlie']);
+});

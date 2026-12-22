@@ -2774,6 +2774,7 @@ import {
           saveCounters();
 
           renderCountersList();
+          triggerAutoSortWithDebounce();
           // Count down once the confirm sheet has mostly slid away
           countCardsFrom(
             Object.fromEntries(prevValues.map(({ id, value }) => [id, value])),
@@ -2798,6 +2799,7 @@ import {
               saveHistory();
               renderCountersList();
               renderHistory();
+              triggerAutoSortWithDebounce();
               showToast("Counters restored");
             },
           });
