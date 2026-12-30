@@ -8,7 +8,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = BridgeViewController()
+        window?.rootViewController = CAPBridgeViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
@@ -20,15 +20,5 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
-    }
-}
-
-class BridgeViewController: CAPBridgeViewController {
-    // Until the page is drawn, show the same color as the launch screen, light or dark
-    // (backgroundColor in capacitor.config.json can only be one color)
-    override func capacitorDidLoad() {
-        let color = UIColor(named: "LaunchBackground")
-        webView?.backgroundColor = color
-        webView?.scrollView.backgroundColor = color
     }
 }
