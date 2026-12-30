@@ -8,7 +8,7 @@ jobs:
   build:
     if: "!contains(github.event.head_commit.message, 'shots')"
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -16,31 +16,32 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Add a field that takes the keyboard after 25 s
+      - name: Add a field that takes the keyboard after 9 s
         run: |
-          perl -0pi -e 's#</body>#<script>setTimeout(()=>{const i=document.createElement("input");i.style.cssText="position:fixed;top:120px;left:20px;z-index:999999;font-size:20px;background:white;color:black";document.body.append(i);i.focus()},25000)</script></body>#' index.html
+          perl -0pi -e 's#</body>#<script>setTimeout(()=>{const i=document.createElement("input");i.style.cssText="position:fixed;top:120px;left:20px;z-index:999999;font-size:20px;background:white;color:black";document.body.append(i);i.focus()},9000)</script></body>#' index.html
       - run: npx vite build && npx cap sync ios
       - name: Build
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/build CODE_SIGNING_ALLOWED=NO build | grep -v "^ " | tail -40
       - name: Record launches
+        timeout-minutes: 12
         run: |
           mkdir -p /tmp/shots
           app=/tmp/build/Build/Products/Debug-iphonesimulator/App.app
           id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$id" -b
           xcrun simctl install "$id" "$app"
-          for mode in light dark; do
-            xcrun simctl ui "$id" appearance $mode
-            sleep 5
-            xcrun simctl io "$id" recordVideo --codec h264 --force /tmp/shots/$mode.mp4 & rec=$!
+          for n in light1 light2 dark1 dark2; do
+            xcrun simctl ui "$id" appearance ${n%?}
             sleep 4
-            xcrun simctl launch --terminate-running-process "$id" com.cowneck.counters
-            sleep 22
+            xcrun simctl io "$id" recordVideo --codec h264 --force /tmp/shots/$n.mp4 & rec=$!
+            sleep 4
+            xcrun simctl launch "$id" com.cowneck.counters || true
+            sleep 14
             kill -INT $rec; wait $rec || true
-            sleep 15
-            xcrun simctl io "$id" screenshot /tmp/shots/$mode-keyboard.png
+            xcrun simctl io "$id" screenshot /tmp/shots/$n-keyboard.png || true
+            xcrun simctl terminate "$id" com.cowneck.counters || true
           done
       - name: Save to the branch
         if: always()
